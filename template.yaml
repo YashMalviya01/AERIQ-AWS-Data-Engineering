@@ -1,4 +1,5 @@
 AWSTemplateFormatVersion: '2010-09-09'
+
 Transform: AWS::Serverless-2016-10-31
 
 Description: >
@@ -14,27 +15,26 @@ Parameters:
 
 Resources:
 
+  # ==========================================================
+  # DYNAMODB — API QUOTA MANAGEMENT
+  # ==========================================================
+
   ApiQuotasTable:
     Type: AWS::DynamoDB::Table
     Properties:
       TableName: !Sub aeriq-${Environment}-api-quotas
       BillingMode: PAY_PER_REQUEST
-
       AttributeDefinitions:
         - AttributeName: quota_key
           AttributeType: S
-
       KeySchema:
         - AttributeName: quota_key
           KeyType: HASH
-
       SSESpecification:
         SSEEnabled: true
-
       TimeToLiveSpecification:
         AttributeName: expires_at
         Enabled: true
-
       Tags:
         - Key: Project
           Value: AERIQ
@@ -42,28 +42,27 @@ Resources:
           Value: !Ref Environment
         - Key: ManagedBy
           Value: CloudFormation
+
+  # ==========================================================
+  # DYNAMODB — PIPELINE EXECUTION TRACKING
+  # ==========================================================
 
   PipelineRunsTable:
     Type: AWS::DynamoDB::Table
     Properties:
       TableName: !Sub aeriq-${Environment}-pipeline-runs
       BillingMode: PAY_PER_REQUEST
-
       AttributeDefinitions:
         - AttributeName: run_id
           AttributeType: S
-
       KeySchema:
         - AttributeName: run_id
           KeyType: HASH
-
       SSESpecification:
         SSEEnabled: true
-
       TimeToLiveSpecification:
         AttributeName: expires_at
         Enabled: true
-
       Tags:
         - Key: Project
           Value: AERIQ
@@ -71,28 +70,27 @@ Resources:
           Value: !Ref Environment
         - Key: ManagedBy
           Value: CloudFormation
+
+  # ==========================================================
+  # DYNAMODB — LATEST AIRCRAFT STATE
+  # ==========================================================
 
   AircraftStateTable:
     Type: AWS::DynamoDB::Table
     Properties:
       TableName: !Sub aeriq-${Environment}-aircraft-state
       BillingMode: PAY_PER_REQUEST
-
       AttributeDefinitions:
         - AttributeName: icao24
           AttributeType: S
-
       KeySchema:
         - AttributeName: icao24
           KeyType: HASH
-
       SSESpecification:
         SSEEnabled: true
-
       TimeToLiveSpecification:
         AttributeName: expires_at
         Enabled: true
-
       Tags:
         - Key: Project
           Value: AERIQ
@@ -101,25 +99,92 @@ Resources:
         - Key: ManagedBy
           Value: CloudFormation
 
+  # ==========================================================
+  # CLOUDWATCH — INGESTION LOG GROUP
+  # ==========================================================
+
+  IngestionLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/aeriq-${Environment}-ingestion
+      RetentionInDays: 7
+      Tags:
+        - Key: Project
+          Value: AERIQ
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: ManagedBy
+          Value: CloudFormation
+
+  # ==========================================================
+  # LAMBDA — INGESTION PRODUCER
+  # ==========================================================
+
+  IngestionFunction:
+    Type: AWS::Serverless::Function
+    DependsOn:
+      - IngestionLogGroup
+    Properties:
+      FunctionName: !Sub aeriq-${Environment}-ingestion
+      Description: AERIQ live aviation ingestion producer
+      Runtime: python3.12
+      Architectures:
+        - arm64
+      CodeUri: src/ingestion/
+      Handler: producer.handler.lambda_handler
+      MemorySize: 512
+      Timeout: 600
+      Role: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/aeriq-ingestion-role
+      Environment:
+        Variables:
+          ENVIRONMENT: !Ref Environment
+          DATA_BUCKET: !Sub aeriq-data-lake-${AWS::AccountId}
+          KINESIS_STREAM_NAME: !Sub aeriq-${Environment}-flight-stream
+          QUOTA_TABLE_NAME: !Ref ApiQuotasTable
+          PIPELINE_TABLE_NAME: !Ref PipelineRunsTable
+      Tags:
+        Project: AERIQ
+        Environment: !Ref Environment
+        ManagedBy: CloudFormation
+
+# ============================================================
+# STACK OUTPUTS
+# ============================================================
+
 Outputs:
 
   ApiQuotasTableName:
-    Description: API quota management table
+    Description: API quota management table name
     Value: !Ref ApiQuotasTable
 
   ApiQuotasTableArn:
+    Description: API quota management table ARN
     Value: !GetAtt ApiQuotasTable.Arn
 
   PipelineRunsTableName:
-    Description: Pipeline execution tracking table
+    Description: Pipeline execution tracking table name
     Value: !Ref PipelineRunsTable
 
   PipelineRunsTableArn:
+    Description: Pipeline execution tracking table ARN
     Value: !GetAtt PipelineRunsTable.Arn
 
   AircraftStateTableName:
-    Description: Latest aircraft state table
+    Description: Latest aircraft state table name
     Value: !Ref AircraftStateTable
 
   AircraftStateTableArn:
+    Description: Latest aircraft state table ARN
     Value: !GetAtt AircraftStateTable.Arn
+
+  IngestionFunctionName:
+    Description: AERIQ ingestion Lambda function name
+    Value: !Ref IngestionFunction
+
+  IngestionFunctionArn:
+    Description: AERIQ ingestion Lambda function ARN
+    Value: !GetAtt IngestionFunction.Arn
+
+  IngestionLogGroupName:
+    Description: AERIQ ingestion CloudWatch log group
+    Value: !Ref IngestionLogGroup
