@@ -1,0 +1,142 @@
+AWSTemplateFormatVersion: '2010-09-09'
+
+Description: >
+  AERIQ AWS-native aviation data engineering platform.
+  Glue PySpark processing infrastructure and Data Catalog.
+
+Parameters:
+  Environment:
+    Type: String
+    Default: dev
+    AllowedValues:
+      - dev
+
+Resources:
+
+  SilverDatabase:
+    Type: AWS::Glue::Database
+    Properties:
+      CatalogId: !Ref AWS::AccountId
+      DatabaseInput:
+        Name: !Sub aeriq_${Environment}_silver
+        Description: Cleaned and normalized aviation datasets
+
+  GoldDatabase:
+    Type: AWS::Glue::Database
+    Properties:
+      CatalogId: !Ref AWS::AccountId
+      DatabaseInput:
+        Name: !Sub aeriq_${Environment}_gold
+        Description: Aviation dimensional models and analytics
+
+  SilverETLJob:
+    Type: AWS::Glue::Job
+    Properties:
+      Name: !Sub aeriq-${Environment}-silver-etl
+      Description: AERIQ Bronze to Silver PySpark ETL
+
+      Role: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/aeriq-glue-role
+
+      GlueVersion: '5.0'
+
+      Command:
+        Name: glueetl
+        PythonVersion: '3'
+        ScriptLocation: !Sub s3://aeriq-artifacts-${AWS::AccountId}/glue/scripts/silver_etl.py
+
+      WorkerType: G.1X
+      NumberOfWorkers: 2
+      ExecutionClass: STANDARD
+      MaxRetries: 0
+      Timeout: 15
+
+      ExecutionProperty:
+        MaxConcurrentRuns: 1
+
+      DefaultArguments:
+        "--job-language": python
+        "--job-bookmark-option": job-bookmark-disable
+        "--enable-glue-datacatalog": "true"
+        "--enable-metrics": "true"
+        "--enable-observability-metrics": "true"
+        "--enable-spark-ui": "false"
+
+        "--ENVIRONMENT": !Ref Environment
+
+        "--DATA_BUCKET": !Sub aeriq-data-lake-${AWS::AccountId}
+
+        "--SILVER_DATABASE": !Ref SilverDatabase
+
+        "--TempDir": !Sub s3://aeriq-artifacts-${AWS::AccountId}/glue/temp/silver/
+
+      Tags:
+        Project: AERIQ
+        Environment: !Ref Environment
+        ManagedBy: CloudFormation
+        Layer: Silver
+
+  GoldETLJob:
+    Type: AWS::Glue::Job
+    Properties:
+      Name: !Sub aeriq-${Environment}-gold-etl
+      Description: AERIQ Silver to Gold dimensional ETL
+
+      Role: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/aeriq-glue-role
+
+      GlueVersion: '5.0'
+
+      Command:
+        Name: glueetl
+        PythonVersion: '3'
+        ScriptLocation: !Sub s3://aeriq-artifacts-${AWS::AccountId}/glue/scripts/gold_etl.py
+
+      WorkerType: G.1X
+      NumberOfWorkers: 2
+      ExecutionClass: STANDARD
+      MaxRetries: 0
+      Timeout: 15
+
+      ExecutionProperty:
+        MaxConcurrentRuns: 1
+
+      DefaultArguments:
+        "--job-language": python
+        "--job-bookmark-option": job-bookmark-disable
+        "--enable-glue-datacatalog": "true"
+        "--enable-metrics": "true"
+        "--enable-observability-metrics": "true"
+        "--enable-spark-ui": "false"
+
+        "--ENVIRONMENT": !Ref Environment
+
+        "--DATA_BUCKET": !Sub aeriq-data-lake-${AWS::AccountId}
+
+        "--SILVER_DATABASE": !Ref SilverDatabase
+
+        "--GOLD_DATABASE": !Ref GoldDatabase
+
+        "--TempDir": !Sub s3://aeriq-artifacts-${AWS::AccountId}/glue/temp/gold/
+
+      Tags:
+        Project: AERIQ
+        Environment: !Ref Environment
+        ManagedBy: CloudFormation
+        Layer: Gold
+
+Outputs:
+
+  SilverDatabaseName:
+    Description: AERIQ Silver Glue Catalog database
+    Value: !Ref SilverDatabase
+
+  GoldDatabaseName:
+    Description: AERIQ Gold Glue Catalog database
+    Value: !Ref GoldDatabase
+
+  SilverJobName:
+    Description: AERIQ Silver PySpark ETL job
+    Value: !Ref SilverETLJob
+
+  GoldJobName:
+    Description: AERIQ Gold PySpark ETL job
+    Value: !Ref GoldETLJob
