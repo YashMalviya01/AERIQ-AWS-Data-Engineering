@@ -1,0 +1,50 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+.env
+.env.*
+!.env.example
+
+# Credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.aws/
+credentials.json
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# AWS
+.aws-sam/
+
+# Local data
+data/
+logs/
+*.log
+
+# Frontend
+node_modules/
+dist/
+.vite/
+
+# System and IDE
+.DS_Store
+.vscode/
+.idea/
