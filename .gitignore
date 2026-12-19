@@ -48,3 +48,5 @@ dist/
 .DS_Store
 .vscode/
 .idea/
+
+infrastructure/glue/dist/
