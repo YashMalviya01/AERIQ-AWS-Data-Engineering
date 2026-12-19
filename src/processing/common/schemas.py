@@ -42,6 +42,7 @@ AIRCRAFT_SCHEMA = StructType([
     StructField("dir", DoubleType()),
 ])
 
+
 POSITIONS_SCHEMA = StructType([
     StructField("ac", ArrayType(AIRCRAFT_SCHEMA)),
     StructField("now", DoubleType()),
@@ -50,6 +51,7 @@ POSITIONS_SCHEMA = StructType([
     StructField("ctime", DoubleType()),
     StructField("ptime", DoubleType()),
 ])
+
 
 TRAJECTORY_SCHEMA = StructType([
     StructField("icao24", StringType()),
@@ -74,6 +76,7 @@ TRAJECTORY_SCHEMA = StructType([
     StructField("source_file", StringType()),
 ])
 
+
 AIRPORTS_SCHEMA = StructType([
     StructField("id", StringType()),
     StructField("ident", StringType()),
@@ -96,6 +99,7 @@ AIRPORTS_SCHEMA = StructType([
     StructField("keywords", StringType()),
 ])
 
+
 NETWORK_SCHEMA = StructType([
     StructField(
         "global",
@@ -106,6 +110,7 @@ NETWORK_SCHEMA = StructType([
         ]),
     ),
 ])
+
 
 LINEAGE_SCHEMA = StructType([
     StructField("dataset", StringType()),
@@ -119,4 +124,32 @@ LINEAGE_SCHEMA = StructType([
     StructField("ingested_at", StringType()),
     StructField("size_bytes", LongType()),
     StructField("sha256", StringType()),
+])
+
+
+# AirLabs individual flight record schema
+FLIGHT_ROUTE_SCHEMA = StructType([
+    StructField("hex", StringType()),
+    StructField("reg_number", StringType()),
+    StructField("flight_icao", StringType()),
+    StructField("flight_iata", StringType()),
+    StructField("dep_icao", StringType()),
+    StructField("dep_iata", StringType()),
+    StructField("arr_icao", StringType()),
+    StructField("arr_iata", StringType()),
+    StructField("airline_icao", StringType()),
+    StructField("aircraft_icao", StringType()),
+    StructField("lat", DoubleType()),
+    StructField("lng", DoubleType()),
+    StructField("updated", LongType()),
+    StructField("status", StringType()),
+])
+
+
+# AirLabs API response wrapper
+FLIGHT_ROUTES_SCHEMA = StructType([
+    StructField(
+        "response",
+        ArrayType(FLIGHT_ROUTE_SCHEMA),
+    ),
 ])

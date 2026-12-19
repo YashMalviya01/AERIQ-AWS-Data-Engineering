@@ -15,6 +15,7 @@ from src.processing.common.bronze_inventory import (
 )
 from src.processing.common.schemas import LINEAGE_SCHEMA
 from src.processing.silver.airports import transform_airports
+from src.processing.silver.flight_routes import transform_flight_routes
 from src.processing.silver.network import transform_network
 from src.processing.silver.positions import transform_positions
 from src.processing.silver.trajectories import (
@@ -33,6 +34,7 @@ TRANSFORMATIONS = {
     "aircraft_trajectories": transform_trajectories,
     "airports": transform_airports,
     "network_statistics": transform_network,
+    "flight_routes": transform_flight_routes,
 }
 
 
@@ -75,7 +77,19 @@ def parse_arguments():
         default=None,
     )
 
+    parser.add_argument(
+        "--INCLUDE_AIRLABS",
+        action="store_true",
+        default=False,
+        help="Include AirLabs only after data-use authorization",
+    )
+
     args, _ = parser.parse_known_args()
+
+    if args.DATASET == "flight_routes" and not args.INCLUDE_AIRLABS:
+        parser.error(
+            "flight_routes requires --INCLUDE_AIRLABS and data-use authorization"
+        )
 
     return args
 
@@ -397,6 +411,7 @@ def main():
     inventory = discover_bronze(
         args.DATA_BUCKET,
         s3_client=s3_client,
+        include_airlabs=args.INCLUDE_AIRLABS,
     )
 
     if args.DATASET:
@@ -405,6 +420,11 @@ def main():
             for item in inventory
             if item["dataset"] == args.DATASET
         ]
+
+    available_datasets = {item["dataset"] for item in inventory}
+
+    if args.DATASET and args.DATASET not in available_datasets:
+        raise ValueError(f"No Bronze files found for {args.DATASET}")
 
     inventory = prepare_local_inventory(
         inventory,
@@ -418,7 +438,14 @@ def main():
 
     try:
         for dataset in TRANSFORMATIONS:
+            if dataset == "flight_routes" and not args.INCLUDE_AIRLABS:
+                continue
+
             if args.DATASET and dataset != args.DATASET:
+                continue
+
+            if dataset == "flight_routes" and dataset not in available_datasets:
+                logger.warning("AirLabs enabled but no Bronze objects found")
                 continue
 
             metrics = process_dataset(
@@ -434,6 +461,10 @@ def main():
             "status": "SUCCESS",
             "environment": args.ENVIRONMENT,
             "execution_mode": "local",
+            "airlabs_enabled": args.INCLUDE_AIRLABS,
+            "airlabs_processed": any(
+                item["dataset"] == "flight_routes" for item in results
+            ),
             "source_objects": len(inventory),
             "datasets_processed": len(results),
             "total_valid_records": sum(

@@ -9,7 +9,18 @@ DATASETS = {
     "aircraft_trajectories": ".json",
     "airports": ".csv",
     "network_statistics": ".json",
+    "flight_routes": ".json",
 }
+
+
+DATASET_PROVIDERS = {
+    "aircraft_positions": "adsb",
+    "aircraft_trajectories": "adsb",
+    "airports": "ourairports",
+    "network_statistics": "adsb",
+    "flight_routes": "airlabs",
+}
+
 
 REGIONS = (
     "LHR", "CDG", "FRA", "AMS",
@@ -18,6 +29,7 @@ REGIONS = (
     "DEL", "BOM", "SIN", "HKG",
     "HND", "SYD", "GRU", "JNB",
 )
+
 
 KEY_PATTERN = re.compile(
     r"^bronze/(?P<dataset>[^/]+)/"
@@ -32,6 +44,7 @@ def resolve_region(
     filename: str,
     metadata: dict,
 ) -> str:
+
     source_id = metadata.get("source-id")
 
     if source_id in REGIONS:
@@ -61,21 +74,33 @@ def resolve_region(
 def discover_bronze(
     bucket: str,
     s3_client=None,
+    *,
+    include_airlabs: bool = False,
 ) -> list[dict]:
+
     s3 = s3_client or boto3.client("s3")
 
-    paginator = s3.get_paginator("list_objects_v2")
+    paginator = s3.get_paginator(
+        "list_objects_v2"
+    )
 
     inventory = []
 
     for dataset, extension in DATASETS.items():
+
+        # AirLabs remains disabled unless explicitly enabled.
+        if dataset == "flight_routes" and not include_airlabs:
+            continue
+
         pages = paginator.paginate(
             Bucket=bucket,
             Prefix=f"bronze/{dataset}/",
         )
 
         for page in pages:
+
             for item in page.get("Contents", []):
+
                 key = item["Key"]
 
                 if not key.endswith(extension):
@@ -90,12 +115,20 @@ def discover_bronze(
 
                 parts = match.groupdict()
 
+                if parts["dataset"] != dataset:
+                    raise ValueError(
+                        f"Dataset key mismatch: {key}"
+                    )
+
                 response = s3.head_object(
                     Bucket=bucket,
                     Key=key,
                 )
 
-                metadata = response.get("Metadata", {})
+                metadata = response.get(
+                    "Metadata",
+                    {},
+                )
 
                 if metadata.get("run-id") != parts["run_id"]:
                     raise ValueError(
@@ -107,11 +140,25 @@ def discover_bronze(
                         f"Dataset mismatch: {key}"
                     )
 
-                ingested_at = metadata.get("ingested-at")
+                ingested_at = metadata.get(
+                    "ingested-at"
+                )
 
                 if not ingested_at:
                     raise ValueError(
                         f"Missing ingestion timestamp: {key}"
+                    )
+
+                # Resolve provider for both manual and
+                # automated Bronze ingestion objects.
+                provider = metadata.get(
+                    "provider",
+                    DATASET_PROVIDERS[dataset],
+                )
+
+                if provider != DATASET_PROVIDERS[dataset]:
+                    raise ValueError(
+                        f"Provider mismatch: {key}"
                     )
 
                 region_id = None
@@ -134,12 +181,7 @@ def discover_bronze(
                     "parent_run_id": metadata.get(
                         "parent-run-id"
                     ),
-                    "provider": metadata.get(
-                        "provider",
-                        "ourairports"
-                        if dataset == "airports"
-                        else "adsb",
-                    ),
+                    "provider": provider,
                     "region_id": region_id,
                     "ingested_at": ingested_at,
                     "size_bytes": response["ContentLength"],
