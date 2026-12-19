@@ -1,0 +1,125 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+
+Description: >
+  AERIQ AWS-native aviation data engineering platform.
+  Ingestion infrastructure and operational state management.
+
+Parameters:
+  Environment:
+    Type: String
+    Default: dev
+    AllowedValues:
+      - dev
+
+Resources:
+
+  ApiQuotasTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub aeriq-${Environment}-api-quotas
+      BillingMode: PAY_PER_REQUEST
+
+      AttributeDefinitions:
+        - AttributeName: quota_key
+          AttributeType: S
+
+      KeySchema:
+        - AttributeName: quota_key
+          KeyType: HASH
+
+      SSESpecification:
+        SSEEnabled: true
+
+      TimeToLiveSpecification:
+        AttributeName: expires_at
+        Enabled: true
+
+      Tags:
+        - Key: Project
+          Value: AERIQ
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: ManagedBy
+          Value: CloudFormation
+
+  PipelineRunsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub aeriq-${Environment}-pipeline-runs
+      BillingMode: PAY_PER_REQUEST
+
+      AttributeDefinitions:
+        - AttributeName: run_id
+          AttributeType: S
+
+      KeySchema:
+        - AttributeName: run_id
+          KeyType: HASH
+
+      SSESpecification:
+        SSEEnabled: true
+
+      TimeToLiveSpecification:
+        AttributeName: expires_at
+        Enabled: true
+
+      Tags:
+        - Key: Project
+          Value: AERIQ
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: ManagedBy
+          Value: CloudFormation
+
+  AircraftStateTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub aeriq-${Environment}-aircraft-state
+      BillingMode: PAY_PER_REQUEST
+
+      AttributeDefinitions:
+        - AttributeName: icao24
+          AttributeType: S
+
+      KeySchema:
+        - AttributeName: icao24
+          KeyType: HASH
+
+      SSESpecification:
+        SSEEnabled: true
+
+      TimeToLiveSpecification:
+        AttributeName: expires_at
+        Enabled: true
+
+      Tags:
+        - Key: Project
+          Value: AERIQ
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: ManagedBy
+          Value: CloudFormation
+
+Outputs:
+
+  ApiQuotasTableName:
+    Description: API quota management table
+    Value: !Ref ApiQuotasTable
+
+  ApiQuotasTableArn:
+    Value: !GetAtt ApiQuotasTable.Arn
+
+  PipelineRunsTableName:
+    Description: Pipeline execution tracking table
+    Value: !Ref PipelineRunsTable
+
+  PipelineRunsTableArn:
+    Value: !GetAtt PipelineRunsTable.Arn
+
+  AircraftStateTableName:
+    Description: Latest aircraft state table
+    Value: !Ref AircraftStateTable
+
+  AircraftStateTableArn:
+    Value: !GetAtt AircraftStateTable.Arn

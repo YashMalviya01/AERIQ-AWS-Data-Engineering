@@ -1,0 +1,22 @@
+version = 0.1
+
+[default.global.parameters]
+region = "ap-southeast-2"
+
+[default.validate.parameters]
+lint = true
+
+[default.build.parameters]
+cached = true
+parallel = true
+
+[default.deploy.parameters]
+role_arn = "arn:aws:iam::562732751818:role/aeriq-cloudformation-role"
+stack_name = "aeriq-dev-ingestion"
+resolve_s3 = false
+s3_bucket = "aeriq-artifacts-562732751818"
+s3_prefix = "sam/ingestion"
+region = "ap-southeast-2"
+confirm_changeset = true
+capabilities = "CAPABILITY_NAMED_IAM"
+disable_rollback = false
