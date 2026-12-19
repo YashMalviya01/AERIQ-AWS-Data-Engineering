@@ -4,7 +4,8 @@ Transform: AWS::Serverless-2016-10-31
 
 Description: >
   AERIQ AWS-native aviation data engineering platform.
-  Serverless ingestion, event messaging and operational state management.
+  Serverless ingestion, event messaging, Bronze processing,
+  operational state management and CloudWatch monitoring.
 
 Parameters:
   Environment:
@@ -162,6 +163,23 @@ Resources:
           Value: CloudFormation
 
   # ==========================================================
+  # CLOUDWATCH — CONSUMER LOG GROUP
+  # ==========================================================
+
+  ConsumerLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/aeriq-${Environment}-consumer
+      RetentionInDays: 7
+      Tags:
+        - Key: Project
+          Value: AERIQ
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: ManagedBy
+          Value: CloudFormation
+
+  # ==========================================================
   # LAMBDA — INGESTION PRODUCER
   # ==========================================================
 
@@ -191,6 +209,173 @@ Resources:
         Project: AERIQ
         Environment: !Ref Environment
         ManagedBy: CloudFormation
+
+  # ==========================================================
+  # LAMBDA — SQS CONSUMER
+  # ==========================================================
+
+  ConsumerFunction:
+    Type: AWS::Serverless::Function
+    DependsOn:
+      - ConsumerLogGroup
+    Properties:
+      FunctionName: !Sub aeriq-${Environment}-consumer
+      Description: >
+        AERIQ aviation event consumer with payload validation,
+        idempotent Bronze persistence and aircraft state management.
+      Runtime: python3.12
+      Architectures:
+        - arm64
+      CodeUri: src/streaming/
+      Handler: consumer.handler.lambda_handler
+      MemorySize: 1024
+      Timeout: 120
+      Role: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/aeriq-consumer-role
+      Environment:
+        Variables:
+          ENVIRONMENT: !Ref Environment
+          DATA_BUCKET: !Sub aeriq-data-lake-${AWS::AccountId}
+          PIPELINE_TABLE_NAME: !Ref PipelineRunsTable
+          AIRCRAFT_STATE_TABLE_NAME: !Ref AircraftStateTable
+          MAX_PAYLOAD_BYTES: '52428800'
+          AIRCRAFT_STATE_TTL_SECONDS: '86400'
+          AIRLABS_STORAGE_ALLOWED: 'false'
+      Events:
+        FlightQueueEvent:
+          Type: SQS
+          Properties:
+            Queue: !GetAtt FlightQueue.Arn
+            BatchSize: 5
+            MaximumBatchingWindowInSeconds: 0
+            Enabled: false
+            FunctionResponseTypes:
+              - ReportBatchItemFailures
+            ScalingConfig:
+              MaximumConcurrency: 2
+      Tags:
+        Project: AERIQ
+        Environment: !Ref Environment
+        ManagedBy: CloudFormation
+
+  # ==========================================================
+  # CLOUDWATCH — PRODUCER ERROR ALARM
+  # ==========================================================
+
+  ProducerErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub aeriq-${Environment}-producer-errors
+      AlarmDescription: Detect ingestion producer execution failures
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref IngestionFunction
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      DatapointsToAlarm: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      ActionsEnabled: false
+      Tags:
+        - Key: Project
+          Value: AERIQ
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: ManagedBy
+          Value: CloudFormation
+
+  # ==========================================================
+  # CLOUDWATCH — CONSUMER ERROR ALARM
+  # ==========================================================
+
+  ConsumerErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub aeriq-${Environment}-consumer-errors
+      AlarmDescription: Detect consumer Lambda execution failures
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref ConsumerFunction
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      DatapointsToAlarm: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      ActionsEnabled: false
+      Tags:
+        - Key: Project
+          Value: AERIQ
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: ManagedBy
+          Value: CloudFormation
+
+  # ==========================================================
+  # CLOUDWATCH — DEAD LETTER QUEUE ALARM
+  # ==========================================================
+
+  DeadLetterQueueAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub aeriq-${Environment}-dlq-messages
+      AlarmDescription: Detect failed aviation events in the DLQ
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions:
+        - Name: QueueName
+          Value: !GetAtt FlightDeadLetterQueue.QueueName
+      Statistic: Maximum
+      Period: 300
+      EvaluationPeriods: 1
+      DatapointsToAlarm: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      ActionsEnabled: false
+      Tags:
+        - Key: Project
+          Value: AERIQ
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: ManagedBy
+          Value: CloudFormation
+
+  # ==========================================================
+  # CLOUDWATCH — QUEUE PROCESSING DELAY ALARM
+  # ==========================================================
+
+  QueueAgeAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub aeriq-${Environment}-queue-age
+      AlarmDescription: Detect delayed aviation event processing
+      Namespace: AWS/SQS
+      MetricName: ApproximateAgeOfOldestMessage
+      Dimensions:
+        - Name: QueueName
+          Value: !GetAtt FlightQueue.QueueName
+      Statistic: Maximum
+      Period: 300
+      EvaluationPeriods: 1
+      DatapointsToAlarm: 1
+      Threshold: 900
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      ActionsEnabled: false
+      Tags:
+        - Key: Project
+          Value: AERIQ
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: ManagedBy
+          Value: CloudFormation
 
 # ============================================================
 # STACK OUTPUTS
@@ -252,8 +437,42 @@ Outputs:
     Description: AERIQ ingestion Lambda function ARN
     Value: !GetAtt IngestionFunction.Arn
 
-  # CloudWatch outputs
+  ConsumerFunctionName:
+    Description: AERIQ consumer Lambda function name
+    Value: !Ref ConsumerFunction
+
+  ConsumerFunctionArn:
+    Description: AERIQ consumer Lambda function ARN
+    Value: !GetAtt ConsumerFunction.Arn
+
+  ConsumerEventSourceMappingId:
+    Description: SQS consumer event source mapping UUID
+    Value: !Ref ConsumerFunctionFlightQueueEvent
+
+  # CloudWatch log group outputs
 
   IngestionLogGroupName:
     Description: AERIQ ingestion CloudWatch log group
     Value: !Ref IngestionLogGroup
+
+  ConsumerLogGroupName:
+    Description: AERIQ consumer CloudWatch log group
+    Value: !Ref ConsumerLogGroup
+
+  # CloudWatch alarm outputs
+
+  ProducerErrorsAlarmName:
+    Description: Producer execution error alarm
+    Value: !Ref ProducerErrorsAlarm
+
+  ConsumerErrorsAlarmName:
+    Description: Consumer execution error alarm
+    Value: !Ref ConsumerErrorsAlarm
+
+  DeadLetterQueueAlarmName:
+    Description: Dead letter queue monitoring alarm
+    Value: !Ref DeadLetterQueueAlarm
+
+  QueueAgeAlarmName:
+    Description: Aviation event processing delay alarm
+    Value: !Ref QueueAgeAlarm

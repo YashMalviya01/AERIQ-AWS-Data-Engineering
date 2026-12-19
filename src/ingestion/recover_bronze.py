@@ -4,7 +4,7 @@ import json
 import os
 import time
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import boto3
 import requests
@@ -19,7 +19,7 @@ ORIGINAL_RUN_ID = "2930e40b-52a1-49d5-9705-f9402115fabc"
 ORIGINAL_DATE = "2026-12-18"
 
 RUN_ID = str(uuid.uuid4())
-STARTED_AT = datetime.now(timezone.utc)
+STARTED_AT = datetime.now(UTC)
 PARTITION_DATE = STARTED_AT.strftime("%Y-%m-%d")
 
 ADSB_BASE = "https://api.adsb.lol"
@@ -107,7 +107,7 @@ def upload(dataset, filename, payload, records):
             "run-id": RUN_ID,
             "parent-run-id": ORIGINAL_RUN_ID,
             "dataset": dataset,
-            "ingested-at": datetime.now(timezone.utc).isoformat(),
+            "ingested-at": datetime.now(UTC).isoformat(),
         },
     )
 
@@ -200,7 +200,7 @@ def recover_positions():
             aircraft = data["ac"]
 
             if not isinstance(aircraft, list):
-                raise ValueError("Invalid aircraft response")
+                raise TypeError("Invalid aircraft response")
 
             upload(
                 "aircraft_positions",
@@ -211,7 +211,7 @@ def recover_positions():
 
             collect_aircraft(data)
 
-        except Exception as error:
+        except Exception as error:  # noqa: BLE001
             record_failure(
                 "aircraft_positions",
                 region,
@@ -244,7 +244,7 @@ def recover_trajectories():
                 len(trace),
             )
 
-        except Exception as error:
+        except Exception as error:  # noqa: BLE001
             record_failure(
                 "aircraft_trajectories",
                 icao,
@@ -305,7 +305,7 @@ def ingest_flight_routes():
             len(flights),
         )
 
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001
         record_failure("flight_routes", "flights", error)
 
 
@@ -323,7 +323,7 @@ def save_manifest():
         "parent_run_id": ORIGINAL_RUN_ID,
         "mode": "manual_recovery",
         "started_at": STARTED_AT.isoformat(),
-        "completed_at": datetime.now(timezone.utc).isoformat(),
+        "completed_at": datetime.now(UTC).isoformat(),
         "status": status,
         "adsb_requests": adsb_requests,
         "airlabs_requests": airlabs_requests,

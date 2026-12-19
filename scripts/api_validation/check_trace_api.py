@@ -1,5 +1,5 @@
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import requests
 
@@ -13,7 +13,7 @@ response.raise_for_status()
 
 data = response.json()
 
-print("Fetched At:", datetime.now(timezone.utc))
+print("Fetched At:", datetime.now(UTC))
 print("Response Size:", len(response.content), "bytes")
 print("Response Keys:", list(data.keys()))
 

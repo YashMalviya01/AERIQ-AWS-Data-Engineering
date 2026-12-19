@@ -1,7 +1,7 @@
-import os
 import json
+import os
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import requests
 from dotenv import load_dotenv
@@ -49,7 +49,7 @@ except requests.RequestException as exc:
     )
 
 print("HTTP Status:", response.status_code)
-print("Fetched At:", datetime.now(timezone.utc))
+print("Fetched At:", datetime.now(UTC))
 print("Response Size:", len(response.content), "bytes")
 
 try:

@@ -1,7 +1,7 @@
 
 import json
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import boto3
 import requests
@@ -20,7 +20,7 @@ s3 = session.client("s3")
 BUCKET = f"aeriq-data-lake-{account_id}"
 
 RUN_ID = str(uuid.uuid4())
-STARTED_AT = datetime.now(timezone.utc)
+STARTED_AT = datetime.now(UTC)
 PARTITION_DATE = STARTED_AT.strftime("%Y-%m-%d")
 
 ADSB_BASE = "https://api.adsb.lol"
@@ -91,7 +91,7 @@ def upload(dataset, filename, payload, content_type, records):
         Metadata={
             "run-id": RUN_ID,
             "dataset": dataset,
-            "ingested-at": datetime.now(timezone.utc).isoformat(),
+            "ingested-at": datetime.now(UTC).isoformat(),
         },
     )
 
@@ -135,7 +135,7 @@ def ingest_positions():
             aircraft = data["ac"]
 
             if not isinstance(aircraft, list):
-                raise ValueError("Invalid aircraft response")
+                raise TypeError("Invalid aircraft response")
 
             upload(
                 "aircraft_positions",
@@ -156,7 +156,7 @@ def ingest_positions():
                 ):
                     aircraft_ids.add(icao)
 
-        except Exception as error:
+        except Exception as error:  # noqa: BLE001
             record_failure("aircraft_positions", region, error)
 
 
@@ -187,7 +187,7 @@ def ingest_trajectories():
                 len(trace),
             )
 
-        except Exception as error:
+        except Exception as error:  # noqa: BLE001
             record_failure("aircraft_trajectories", icao, error)
 
 
@@ -221,7 +221,7 @@ def ingest_airports():
             records,
         )
 
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001
         record_failure("airports", "airports.csv", error)
 
 
@@ -243,7 +243,7 @@ def ingest_network():
             1,
         )
 
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001
         record_failure("network_statistics", "network", error)
 
 
@@ -260,7 +260,7 @@ def save_manifest():
         "run_id": RUN_ID,
         "mode": "manual_bootstrap",
         "started_at": STARTED_AT.isoformat(),
-        "completed_at": datetime.now(timezone.utc).isoformat(),
+        "completed_at": datetime.now(UTC).isoformat(),
         "status": status,
         "metered_adsb_requests": metered_requests,
         "expected_objects": expected_objects,

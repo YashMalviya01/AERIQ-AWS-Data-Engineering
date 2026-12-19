@@ -1,6 +1,7 @@
-import requests
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+
+import requests
 
 URL = "https://api.adsb.lol/v2/point/51.47/-0.45/250"
 
@@ -17,7 +18,7 @@ try:
     aircraft = data.get("ac", [])
 
     print("Source: ADSB.lol")
-    print("Fetched At:", datetime.now(timezone.utc))
+    print("Fetched At:", datetime.now(UTC))
     print("API Reported Total:", data.get("total"))
     print("Aircraft Received:", len(aircraft))
     print("Response Size:", len(response.content), "bytes")
