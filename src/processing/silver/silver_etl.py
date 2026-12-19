@@ -4,6 +4,7 @@ import logging
 import re
 from pathlib import Path
 from time import perf_counter
+from uuid import uuid4
 
 import boto3
 from pyspark import StorageLevel
@@ -84,7 +85,14 @@ def parse_arguments():
         help="Include AirLabs only after data-use authorization",
     )
 
+    parser.add_argument("--JOB_NAME", default=None)
+
     args, _ = parser.parse_known_args()
+    if not args.LOCAL and not args.JOB_NAME:
+        parser.error("Cloud execution requires --JOB_NAME")
+    if not args.LOCAL and args.PROFILE:
+        parser.error("Cloud execution uses the Glue IAM role, not a CLI profile")
+    args.execution_id = str(uuid4())
 
     if args.DATASET == "flight_routes" and not args.INCLUDE_AIRLABS:
         parser.error(
@@ -218,8 +226,8 @@ def output_paths(args, dataset: str):
     root = f"s3://{args.DATA_BUCKET}"
 
     return (
-        f"{root}/silver/{dataset}/",
-        f"{root}/quarantine/silver/{dataset}/",
+        f"{root}/silver/runs/{args.execution_id}/{dataset}/",
+        f"{root}/quarantine/silver/runs/{args.execution_id}/{dataset}/",
     )
 
 
@@ -340,18 +348,13 @@ def process_dataset(
                 ),
             )
 
-        # Cloud publication is intentionally disabled
-        # until local integration tests pass.
-        if not args.LOCAL:
-            raise RuntimeError(
-                "Cloud publication not enabled yet"
-            )
+        mode = "overwrite" if args.LOCAL else "errorifexists"
 
         (
             valid_output
             .coalesce(2)
             .write
-            .mode("overwrite")
+            .mode(mode)
             .partitionBy("ingestion_date")
             .parquet(silver_path)
         )
@@ -360,7 +363,7 @@ def process_dataset(
             rejected_output
             .coalesce(1)
             .write
-            .mode("overwrite")
+            .mode(mode)
             .partitionBy("ingestion_date")
             .parquet(quarantine_path)
         )
@@ -394,11 +397,6 @@ def process_dataset(
 def main():
     args = parse_arguments()
 
-    if not args.LOCAL:
-        raise RuntimeError(
-            "Only local validation is enabled"
-        )
-
     started = perf_counter()
 
     session = boto3.Session(
@@ -426,13 +424,29 @@ def main():
     if args.DATASET and args.DATASET not in available_datasets:
         raise ValueError(f"No Bronze files found for {args.DATASET}")
 
-    inventory = prepare_local_inventory(
-        inventory,
-        s3_client,
-        args.LOCAL_DIR,
-    )
+    if args.LOCAL:
+        inventory = prepare_local_inventory(
+            inventory, s3_client, args.LOCAL_DIR
+        )
+        spark = create_spark(True)
+        job = None
+    else:
+        from awsglue.context import GlueContext
+        from awsglue.job import Job
+        from pyspark import SparkContext
 
-    spark = create_spark(args.LOCAL)
+        context = GlueContext(SparkContext.getOrCreate())
+        spark = context.spark_session
+        for key, value in {
+            "spark.sql.session.timeZone": "UTC",
+            "spark.sql.ansi.enabled": "false",
+            "spark.sql.parquet.compression.codec": "snappy",
+            "spark.sql.adaptive.enabled": "true",
+            "spark.sql.shuffle.partitions": "8",
+        }.items():
+            spark.conf.set(key, value)
+        job = Job(context)
+        job.init(args.JOB_NAME, {"JOB_NAME": args.JOB_NAME})
 
     results = []
 
@@ -445,8 +459,7 @@ def main():
                 continue
 
             if dataset == "flight_routes" and dataset not in available_datasets:
-                logger.warning("AirLabs enabled but no Bronze objects found")
-                continue
+                raise ValueError("AirLabs enabled but no Bronze objects found")
 
             metrics = process_dataset(
                 spark,
@@ -460,7 +473,8 @@ def main():
         summary = {
             "status": "SUCCESS",
             "environment": args.ENVIRONMENT,
-            "execution_mode": "local",
+            "execution_mode": "local" if args.LOCAL else "glue",
+            "execution_id": args.execution_id,
             "airlabs_enabled": args.INCLUDE_AIRLABS,
             "airlabs_processed": any(
                 item["dataset"] == "flight_routes" for item in results
@@ -486,15 +500,19 @@ def main():
         print("=" * 60)
         print(json.dumps(summary, indent=2))
 
-        metrics_path = (
-            Path(args.LOCAL_DIR)
-            / "silver_metrics.json"
-        )
-
-        metrics_path.write_text(
-            json.dumps(summary, indent=2),
-            encoding="utf-8",
-        )
+        if args.LOCAL:
+            metrics_path = Path(args.LOCAL_DIR) / "silver_metrics.json"
+            metrics_path.write_text(
+                json.dumps(summary, indent=2), encoding="utf-8"
+            )
+        else:
+            job.commit()
+            s3_client.put_object(
+                Bucket=args.DATA_BUCKET,
+                Key=f"silver/runs/{args.execution_id}/metrics.json",
+                Body=json.dumps(summary, indent=2).encode("utf-8"),
+                ContentType="application/json",
+            )
 
     finally:
         spark.stop()

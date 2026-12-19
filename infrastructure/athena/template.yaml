@@ -1,0 +1,118 @@
+AWSTemplateFormatVersion: '2010-09-09'
+
+Description: >
+  AERIQ AWS-native aviation data engineering platform.
+  Athena SQL processing infrastructure and Glue Data Catalog.
+
+Parameters:
+
+  Environment:
+    Type: String
+    Default: dev
+    AllowedValues:
+      - dev
+
+  QueryScanLimitBytes:
+    Type: Number
+    Default: 104857600
+    MinValue: 10485760
+    Description: Maximum bytes scanned per Athena query
+
+Resources:
+
+  BronzeDatabase:
+    Type: AWS::Glue::Database
+    Properties:
+      CatalogId: !Ref AWS::AccountId
+      DatabaseInput:
+        Name: !Sub aeriq_${Environment}_bronze
+        Description: Raw aviation source datasets
+
+  SilverDatabase:
+    Type: AWS::Glue::Database
+    Properties:
+      CatalogId: !Ref AWS::AccountId
+      DatabaseInput:
+        Name: !Sub aeriq_${Environment}_silver
+        Description: Cleaned and normalized aviation datasets
+
+  GoldDatabase:
+    Type: AWS::Glue::Database
+    Properties:
+      CatalogId: !Ref AWS::AccountId
+      DatabaseInput:
+        Name: !Sub aeriq_${Environment}_gold
+        Description: Aviation dimensional models and analytics
+
+  AthenaWorkGroup:
+    Type: AWS::Athena::WorkGroup
+    Properties:
+      Name: !Sub aeriq-${Environment}-analytics
+
+      Description: AERIQ serverless aviation analytics and ETL
+
+      State: ENABLED
+
+      RecursiveDeleteOption: false
+
+      WorkGroupConfiguration:
+
+        EnforceWorkGroupConfiguration: false
+
+        PublishCloudWatchMetricsEnabled: true
+
+        BytesScannedCutoffPerQuery: !Ref QueryScanLimitBytes
+
+        EngineVersion:
+          SelectedEngineVersion: Athena engine version 3
+
+        ResultConfiguration:
+          OutputLocation: !Sub s3://aeriq-data-lake-${AWS::AccountId}/athena-results/
+
+          ExpectedBucketOwner: !Ref AWS::AccountId
+
+          EncryptionConfiguration:
+            EncryptionOption: SSE_S3
+
+      Tags:
+        - Key: Project
+          Value: AERIQ
+
+        - Key: Environment
+          Value: !Ref Environment
+
+        - Key: ManagedBy
+          Value: CloudFormation
+
+        - Key: Purpose
+          Value: DataProcessing
+
+Outputs:
+
+  AthenaWorkGroupName:
+    Description: AERIQ Athena analytics workgroup
+    Value: !Ref AthenaWorkGroup
+
+  BronzeDatabaseName:
+    Description: AERIQ Bronze Catalog database
+    Value: !Ref BronzeDatabase
+
+  SilverDatabaseName:
+    Description: AERIQ Silver Catalog database
+    Value: !Ref SilverDatabase
+
+  GoldDatabaseName:
+    Description: AERIQ Gold Catalog database
+    Value: !Ref GoldDatabase
+
+  QueryResultsLocation:
+    Description: Athena query results storage
+    Value: !Sub s3://aeriq-data-lake-${AWS::AccountId}/athena-results/
+
+  QueryScanLimit:
+    Description: Maximum bytes scanned per query
+    Value: !Ref QueryScanLimitBytes
+
+  DataLakeBucket:
+    Description: AERIQ aviation data lake
+    Value: !Sub aeriq-data-lake-${AWS::AccountId}

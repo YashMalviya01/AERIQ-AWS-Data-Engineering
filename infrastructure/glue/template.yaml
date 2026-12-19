@@ -5,13 +5,32 @@ Description: >
   Glue PySpark processing infrastructure and Data Catalog.
 
 Parameters:
+
   Environment:
     Type: String
     Default: dev
     AllowedValues:
       - dev
 
+  EnableGoldJob:
+    Type: String
+    Default: 'false'
+    AllowedValues:
+      - 'true'
+      - 'false'
+    Description: Enable Gold ETL after implementation is complete
+
+Conditions:
+
+  DeployGoldJob: !Equals
+    - !Ref EnableGoldJob
+    - 'true'
+
 Resources:
+
+  # ==================================================
+  # GLUE DATA CATALOG
+  # ==================================================
 
   SilverDatabase:
     Type: AWS::Glue::Database
@@ -29,11 +48,20 @@ Resources:
         Name: !Sub aeriq_${Environment}_gold
         Description: Aviation dimensional models and analytics
 
+  # ==================================================
+  # SILVER ETL JOB
+  # ==================================================
+
   SilverETLJob:
     Type: AWS::Glue::Job
     Properties:
+
       Name: !Sub aeriq-${Environment}-silver-etl
-      Description: AERIQ Bronze to Silver PySpark ETL
+
+      Description: >
+        AERIQ Bronze to Silver PySpark ETL.
+        Schema normalization, deduplication,
+        lineage tracking and data quality validation.
 
       Role: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/aeriq-glue-role
 
@@ -46,22 +74,35 @@ Resources:
 
       WorkerType: G.1X
       NumberOfWorkers: 2
+
       ExecutionClass: STANDARD
+
       MaxRetries: 0
+
       Timeout: 15
 
       ExecutionProperty:
         MaxConcurrentRuns: 1
 
       DefaultArguments:
+
         "--job-language": python
+
         "--job-bookmark-option": job-bookmark-disable
+
         "--enable-glue-datacatalog": "true"
+
         "--enable-metrics": "true"
+
         "--enable-observability-metrics": "true"
+
         "--enable-spark-ui": "false"
 
+        "--extra-py-files": !Sub s3://aeriq-artifacts-${AWS::AccountId}/glue/scripts/aeriq_processing.zip
+
         "--ENVIRONMENT": !Ref Environment
+
+        "--REGION": !Ref AWS::Region
 
         "--DATA_BUCKET": !Sub aeriq-data-lake-${AWS::AccountId}
 
@@ -75,11 +116,23 @@ Resources:
         ManagedBy: CloudFormation
         Layer: Silver
 
+  # ==================================================
+  # GOLD ETL JOB
+  # ==================================================
+
   GoldETLJob:
     Type: AWS::Glue::Job
+
+    Condition: DeployGoldJob
+
     Properties:
+
       Name: !Sub aeriq-${Environment}-gold-etl
-      Description: AERIQ Silver to Gold dimensional ETL
+
+      Description: >
+        AERIQ Silver to Gold dimensional ETL.
+        Aviation fact tables, dimensions and
+        analytical aggregations.
 
       Role: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/aeriq-glue-role
 
@@ -92,22 +145,35 @@ Resources:
 
       WorkerType: G.1X
       NumberOfWorkers: 2
+
       ExecutionClass: STANDARD
+
       MaxRetries: 0
+
       Timeout: 15
 
       ExecutionProperty:
         MaxConcurrentRuns: 1
 
       DefaultArguments:
+
         "--job-language": python
+
         "--job-bookmark-option": job-bookmark-disable
+
         "--enable-glue-datacatalog": "true"
+
         "--enable-metrics": "true"
+
         "--enable-observability-metrics": "true"
+
         "--enable-spark-ui": "false"
 
+        "--extra-py-files": !Sub s3://aeriq-artifacts-${AWS::AccountId}/glue/scripts/aeriq_processing.zip
+
         "--ENVIRONMENT": !Ref Environment
+
+        "--REGION": !Ref AWS::Region
 
         "--DATA_BUCKET": !Sub aeriq-data-lake-${AWS::AccountId}
 
@@ -122,6 +188,10 @@ Resources:
         Environment: !Ref Environment
         ManagedBy: CloudFormation
         Layer: Gold
+
+# ==================================================
+# STACK OUTPUTS
+# ==================================================
 
 Outputs:
 
@@ -138,5 +208,26 @@ Outputs:
     Value: !Ref SilverETLJob
 
   GoldJobName:
+    Condition: DeployGoldJob
     Description: AERIQ Gold PySpark ETL job
     Value: !Ref GoldETLJob
+
+  ProcessingPackageLocation:
+    Description: Shared Glue Python dependency archive
+    Value: !Sub s3://aeriq-artifacts-${AWS::AccountId}/glue/scripts/aeriq_processing.zip
+
+  SilverScriptLocation:
+    Description: Silver ETL entry point
+    Value: !Sub s3://aeriq-artifacts-${AWS::AccountId}/glue/scripts/silver_etl.py
+
+  DataLakeBucket:
+    Description: AERIQ aviation data lake
+    Value: !Sub aeriq-data-lake-${AWS::AccountId}
+
+  ArtifactsBucket:
+    Description: AERIQ deployment artifacts bucket
+    Value: !Sub aeriq-artifacts-${AWS::AccountId}
+
+  GoldJobEnabled:
+    Description: Gold ETL deployment status
+    Value: !Ref EnableGoldJob
