@@ -12,7 +12,7 @@ from .settings import Settings
 
 
 class EventPublisher:
-    """Stage raw payloads in S3 and publish references to Kinesis."""
+    """Stage raw payloads in S3 and publish references to SQS."""
 
     SCHEMA_VERSION = "1.0.0"
 
@@ -30,7 +30,7 @@ class EventPublisher:
         self,
         settings: Settings,
         s3_client=None,
-        kinesis_client=None,
+        sqs_client=None,
     ):
         self.settings = settings
 
@@ -39,8 +39,8 @@ class EventPublisher:
             region_name=settings.region,
         )
 
-        self.kinesis = kinesis_client or boto3.client(
-            "kinesis",
+        self.sqs = sqs_client or boto3.client(
+            "sqs",
             region_name=settings.region,
         )
 
@@ -183,12 +183,11 @@ class EventPublisher:
         event_body = json.dumps(
             event,
             separators=(",", ":"),
-        ).encode("utf-8")
+        )
 
-        response = self.kinesis.put_record(
-            StreamName=self.settings.stream_name,
-            Data=event_body,
-            PartitionKey=event_id,
+        response = self.sqs.send_message(
+            QueueUrl=self.settings.queue_url,
+            MessageBody=event_body,
         )
 
         return {
@@ -197,9 +196,8 @@ class EventPublisher:
             "source_id": source_id,
             "record_count": record_count,
             "payload_size_bytes": len(body),
-            "event_size_bytes": len(event_body),
+            "event_size_bytes": len(event_body.encode("utf-8")),
             "staging_key": staging_key,
             "bronze_key": bronze_key,
-            "shard_id": response["ShardId"],
-            "sequence_number": response["SequenceNumber"],
+            "message_id": response["MessageId"],
         }

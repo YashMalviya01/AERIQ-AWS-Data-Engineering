@@ -27,7 +27,9 @@ def settings():
         environment="dev",
         region="ap-southeast-2",
         data_bucket="aeriq-test-data-lake",
-        stream_name="aeriq-test-stream",
+        queue_url=(
+            "https://sqs.ap-southeast-2.amazonaws.com/123456789012/aeriq-test-queue"
+        ),
         quota_table="aeriq-test-quotas",
         pipeline_table="aeriq-test-runs",
         adsb_daily_limit=500,
@@ -490,7 +492,7 @@ def test_pipeline_expected_event_tracking(runtime):
 def test_unexpected_publisher_failure(runtime):
     dynamodb, api, publisher = runtime
 
-    publisher.publish.side_effect = RuntimeError("Kinesis unavailable")
+    publisher.publish.side_effect = RuntimeError("SQS unavailable")
 
     with pytest.raises(
         RuntimeError,

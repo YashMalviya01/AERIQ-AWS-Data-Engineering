@@ -4,7 +4,7 @@ Transform: AWS::Serverless-2016-10-31
 
 Description: >
   AERIQ AWS-native aviation data engineering platform.
-  Ingestion infrastructure and operational state management.
+  Serverless ingestion, event messaging and operational state management.
 
 Parameters:
   Environment:
@@ -100,6 +100,51 @@ Resources:
           Value: CloudFormation
 
   # ==========================================================
+  # SQS — AVIATION DEAD LETTER QUEUE
+  # ==========================================================
+
+  FlightDeadLetterQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub aeriq-${Environment}-flight-dlq
+      MessageRetentionPeriod: 1209600
+      SqsManagedSseEnabled: true
+      Tags:
+        - Key: Project
+          Value: AERIQ
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: ManagedBy
+          Value: CloudFormation
+        - Key: Purpose
+          Value: FailedAviationEvents
+
+  # ==========================================================
+  # SQS — AVIATION EVENT QUEUE
+  # ==========================================================
+
+  FlightQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub aeriq-${Environment}-flight-queue
+      VisibilityTimeout: 900
+      MessageRetentionPeriod: 345600
+      ReceiveMessageWaitTimeSeconds: 20
+      SqsManagedSseEnabled: true
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt FlightDeadLetterQueue.Arn
+        maxReceiveCount: 5
+      Tags:
+        - Key: Project
+          Value: AERIQ
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: ManagedBy
+          Value: CloudFormation
+        - Key: Purpose
+          Value: AviationEventMessaging
+
+  # ==========================================================
   # CLOUDWATCH — INGESTION LOG GROUP
   # ==========================================================
 
@@ -139,7 +184,7 @@ Resources:
         Variables:
           ENVIRONMENT: !Ref Environment
           DATA_BUCKET: !Sub aeriq-data-lake-${AWS::AccountId}
-          KINESIS_STREAM_NAME: !Sub aeriq-${Environment}-flight-stream
+          SQS_QUEUE_URL: !Ref FlightQueue
           QUOTA_TABLE_NAME: !Ref ApiQuotasTable
           PIPELINE_TABLE_NAME: !Ref PipelineRunsTable
       Tags:
@@ -152,6 +197,8 @@ Resources:
 # ============================================================
 
 Outputs:
+
+  # DynamoDB outputs
 
   ApiQuotasTableName:
     Description: API quota management table name
@@ -177,6 +224,26 @@ Outputs:
     Description: Latest aircraft state table ARN
     Value: !GetAtt AircraftStateTable.Arn
 
+  # SQS outputs
+
+  FlightQueueUrl:
+    Description: AERIQ aviation event queue URL
+    Value: !Ref FlightQueue
+
+  FlightQueueArn:
+    Description: AERIQ aviation event queue ARN
+    Value: !GetAtt FlightQueue.Arn
+
+  FlightDeadLetterQueueUrl:
+    Description: AERIQ dead letter queue URL
+    Value: !Ref FlightDeadLetterQueue
+
+  FlightDeadLetterQueueArn:
+    Description: AERIQ dead letter queue ARN
+    Value: !GetAtt FlightDeadLetterQueue.Arn
+
+  # Lambda outputs
+
   IngestionFunctionName:
     Description: AERIQ ingestion Lambda function name
     Value: !Ref IngestionFunction
@@ -184,6 +251,8 @@ Outputs:
   IngestionFunctionArn:
     Description: AERIQ ingestion Lambda function ARN
     Value: !GetAtt IngestionFunction.Arn
+
+  # CloudWatch outputs
 
   IngestionLogGroupName:
     Description: AERIQ ingestion CloudWatch log group

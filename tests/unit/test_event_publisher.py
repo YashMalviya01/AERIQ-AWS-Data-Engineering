@@ -11,6 +11,12 @@ import pytest
 from src.ingestion.producer.event_publisher import EventPublisher
 from src.ingestion.producer.settings import Settings
 
+TEST_QUEUE_URL = (
+    "https://sqs.ap-southeast-2.amazonaws.com/123456789012/aeriq-test-queue"
+)
+
+TEST_MESSAGE_ID = "12345678-1234-1234-1234-123456789012"
+
 
 @pytest.fixture
 def settings():
@@ -18,7 +24,7 @@ def settings():
         environment="dev",
         region="ap-southeast-2",
         data_bucket="aeriq-test-data-lake",
-        stream_name="aeriq-test-stream",
+        queue_url=TEST_QUEUE_URL,
         quota_table="aeriq-test-quotas",
         pipeline_table="aeriq-test-runs",
         adsb_daily_limit=500,
@@ -36,23 +42,22 @@ def s3():
 
 
 @pytest.fixture
-def kinesis():
+def sqs():
     client = MagicMock()
 
-    client.put_record.return_value = {
-        "ShardId": "shardId-000000000000",
-        "SequenceNumber": "123456789",
+    client.send_message.return_value = {
+        "MessageId": TEST_MESSAGE_ID,
     }
 
     return client
 
 
 @pytest.fixture
-def publisher(settings, s3, kinesis):
+def publisher(settings, s3, sqs):
     return EventPublisher(
         settings=settings,
         s3_client=s3,
-        kinesis_client=kinesis,
+        sqs_client=sqs,
     )
 
 
@@ -122,23 +127,23 @@ def test_distinct_source_event_ids(publisher):
     assert first != second
 
 
-def test_successful_publish(publisher, sample_event, s3, kinesis):
+def test_successful_publish(publisher, sample_event, s3, sqs):
     result = publisher.publish(**sample_event)
 
     s3.put_object.assert_called_once()
-    kinesis.put_record.assert_called_once()
+    sqs.send_message.assert_called_once()
 
     assert result["record_count"] == 1
     assert result["dataset"] == "aircraft_positions"
-    assert result["sequence_number"] == "123456789"
+    assert result["message_id"] == TEST_MESSAGE_ID
 
 
-def test_payload_checksum(publisher, sample_event, s3, kinesis):
+def test_payload_checksum(publisher, sample_event, s3, sqs):
     publisher.publish(**sample_event)
 
     body = s3.put_object.call_args.kwargs["Body"]
 
-    event = json.loads(kinesis.put_record.call_args.kwargs["Data"])
+    event = json.loads(sqs.send_message.call_args.kwargs["MessageBody"])
 
     expected = hashlib.sha256(body).hexdigest()
 
@@ -154,10 +159,10 @@ def test_s3_encryption(publisher, sample_event, s3):
     assert arguments["ServerSideEncryption"] == "AES256"
 
 
-def test_event_schema(publisher, sample_event, kinesis):
+def test_event_schema(publisher, sample_event, sqs):
     result = publisher.publish(**sample_event)
 
-    event = json.loads(kinesis.put_record.call_args.kwargs["Data"])
+    event = json.loads(sqs.send_message.call_args.kwargs["MessageBody"])
 
     assert event["schema_version"] == "1.0.0"
     assert event["event_id"] == result["event_id"]
@@ -192,10 +197,93 @@ def test_negative_record_count(publisher, sample_event):
         publisher.publish(**sample_event)
 
 
-def test_s3_failure_prevents_stream_publish(publisher, sample_event, s3, kinesis):
+def test_s3_failure_prevents_queue_publish(
+    publisher,
+    sample_event,
+    s3,
+    sqs,
+):
     s3.put_object.side_effect = RuntimeError("S3 unavailable")
 
-    with pytest.raises(RuntimeError):
+    with pytest.raises(RuntimeError, match="S3 unavailable"):
         publisher.publish(**sample_event)
 
-    kinesis.put_record.assert_not_called()
+    sqs.send_message.assert_not_called()
+
+
+# ============================================================
+# SQS-SPECIFIC TESTS
+# ============================================================
+
+
+def test_sqs_destination(publisher, sample_event, sqs):
+    publisher.publish(**sample_event)
+
+    arguments = sqs.send_message.call_args.kwargs
+
+    assert arguments["QueueUrl"] == TEST_QUEUE_URL
+    assert isinstance(arguments["MessageBody"], str)
+
+    assert set(arguments) == {
+        "QueueUrl",
+        "MessageBody",
+    }
+
+
+def test_sqs_message_size(publisher, sample_event, s3, sqs):
+    result = publisher.publish(**sample_event)
+
+    message_body = sqs.send_message.call_args.kwargs["MessageBody"]
+    raw_body = s3.put_object.call_args.kwargs["Body"]
+
+    event = json.loads(message_body)
+
+    assert result["event_size_bytes"] == len(message_body.encode("utf-8"))
+
+    assert result["payload_size_bytes"] == len(raw_body)
+
+    assert event["payload"]["key"] == result["staging_key"]
+    assert event["payload"]["bronze_key"] == result["bronze_key"]
+    assert event["payload"]["bucket"] == publisher.settings.data_bucket
+
+    assert "ac" not in event
+    assert "ac" not in event["payload"]
+
+
+def test_sqs_publish_failure(publisher, sample_event, s3, sqs):
+    sqs.send_message.side_effect = RuntimeError("SQS unavailable")
+
+    with pytest.raises(RuntimeError, match="SQS unavailable"):
+        publisher.publish(**sample_event)
+
+    s3.put_object.assert_called_once()
+    sqs.send_message.assert_called_once()
+
+    # Preserve the staged payload for subsequent recovery.
+    s3.delete_object.assert_not_called()
+
+
+def test_s3_staging_precedes_sqs_publish(
+    publisher,
+    sample_event,
+    s3,
+    sqs,
+):
+    execution_order = []
+
+    def stage_payload(**kwargs):
+        execution_order.append("s3")
+
+    def publish_message(**kwargs):
+        execution_order.append("sqs")
+
+        return {
+            "MessageId": TEST_MESSAGE_ID,
+        }
+
+    s3.put_object.side_effect = stage_payload
+    sqs.send_message.side_effect = publish_message
+
+    publisher.publish(**sample_event)
+
+    assert execution_order == ["s3", "sqs"]

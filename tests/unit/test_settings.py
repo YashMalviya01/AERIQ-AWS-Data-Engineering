@@ -9,6 +9,8 @@ from src.ingestion.producer.settings import (
     load_settings,
 )
 
+TEST_QUEUE_URL = "https://sqs.ap-southeast-2.amazonaws.com/123456789012/test-queue"
+
 
 @pytest.fixture
 def config():
@@ -27,7 +29,7 @@ def ssm(config, monkeypatch):
     monkeypatch.setenv("ENVIRONMENT", "dev")
     monkeypatch.setenv("AWS_REGION", "ap-southeast-2")
     monkeypatch.setenv("DATA_BUCKET", "test-bucket")
-    monkeypatch.setenv("KINESIS_STREAM_NAME", "test-stream")
+    monkeypatch.setenv("SQS_QUEUE_URL", TEST_QUEUE_URL)
     monkeypatch.setenv("QUOTA_TABLE_NAME", "test-quotas")
     monkeypatch.setenv("PIPELINE_TABLE_NAME", "test-runs")
 
@@ -57,7 +59,7 @@ def test_load_settings(ssm):
     assert settings.environment == "dev"
     assert settings.region == "ap-southeast-2"
     assert settings.data_bucket == "test-bucket"
-    assert settings.stream_name == "test-stream"
+    assert settings.queue_url == TEST_QUEUE_URL
     assert settings.quota_table == "test-quotas"
     assert settings.pipeline_table == "test-runs"
     assert settings.adsb_daily_limit == 500
@@ -133,6 +135,13 @@ def test_missing_environment_variable(ssm, monkeypatch):
     monkeypatch.delenv("DATA_BUCKET")
 
     with pytest.raises(KeyError):
+        load_settings(ssm)
+
+
+def test_missing_sqs_queue_url(ssm, monkeypatch):
+    monkeypatch.delenv("SQS_QUEUE_URL")
+
+    with pytest.raises(KeyError, match="SQS_QUEUE_URL"):
         load_settings(ssm)
 
 

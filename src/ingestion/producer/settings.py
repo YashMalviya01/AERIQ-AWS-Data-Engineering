@@ -11,7 +11,7 @@ class Settings:
     environment: str
     region: str
     data_bucket: str
-    stream_name: str
+    queue_url: str
     quota_table: str
     pipeline_table: str
     adsb_daily_limit: int
@@ -64,7 +64,7 @@ def load_settings(ssm_client=None) -> Settings:
         environment=environment,
         region=region,
         data_bucket=os.environ["DATA_BUCKET"],
-        stream_name=os.environ["KINESIS_STREAM_NAME"],
+        queue_url=os.environ["SQS_QUEUE_URL"],
         quota_table=os.environ["QUOTA_TABLE_NAME"],
         pipeline_table=os.environ["PIPELINE_TABLE_NAME"],
         adsb_daily_limit=min(positive_int("adsb-daily-limit"), 500),
