@@ -1,0 +1,178 @@
+AWSTemplateFormatVersion: '2010-09-09'
+
+Description: >
+  AERIQ authentication infrastructure using Amazon Cognito,
+  administrator-only access, OAuth 2.0 and mandatory TOTP MFA.
+
+Parameters:
+
+  Environment:
+    Type: String
+    Default: dev
+    AllowedValues:
+      - dev
+
+  CognitoDomainPrefix:
+    Type: String
+    Default: ap-southeast-2ig3q2ekfk
+
+  CallbackURL:
+    Type: String
+    Default: http://localhost:5173
+
+  LogoutURL:
+    Type: String
+    Default: http://localhost:5173
+
+Resources:
+
+  AeriqUserPool:
+    Type: AWS::Cognito::UserPool
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+
+    Properties:
+      UserPoolName: !Sub aeriq-${Environment}-user-pool
+
+      UserPoolTier: LITE
+
+      DeletionProtection: ACTIVE
+
+      UsernameAttributes:
+        - email
+
+      AutoVerifiedAttributes:
+        - email
+
+      UsernameConfiguration:
+        CaseSensitive: false
+
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: true
+
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 12
+          RequireUppercase: true
+          RequireLowercase: true
+          RequireNumbers: true
+          RequireSymbols: true
+          TemporaryPasswordValidityDays: 7
+
+      MfaConfiguration: 'ON'
+
+      EnabledMfas:
+        - SOFTWARE_TOKEN_MFA
+
+      AccountRecoverySetting:
+        RecoveryMechanisms:
+          - Name: verified_email
+            Priority: 1
+
+      EmailConfiguration:
+        EmailSendingAccount: COGNITO_DEFAULT
+
+      UserPoolTags:
+        Project: AERIQ
+        Environment: !Ref Environment
+        Component: Authentication
+
+  AeriqDashboardClient:
+    Type: AWS::Cognito::UserPoolClient
+
+    Properties:
+      ClientName: !Sub aeriq-${Environment}-dashboard
+
+      UserPoolId: !Ref AeriqUserPool
+
+      GenerateSecret: false
+
+      ExplicitAuthFlows:
+        - ALLOW_USER_SRP_AUTH
+        - ALLOW_REFRESH_TOKEN_AUTH
+
+      PreventUserExistenceErrors: ENABLED
+
+      EnableTokenRevocation: true
+
+      AuthSessionValidity: 3
+
+      AccessTokenValidity: 60
+
+      IdTokenValidity: 60
+
+      RefreshTokenValidity: 5
+
+      TokenValidityUnits:
+        AccessToken: minutes
+        IdToken: minutes
+        RefreshToken: days
+
+      AllowedOAuthFlowsUserPoolClient: true
+
+      AllowedOAuthFlows:
+        - code
+
+      AllowedOAuthScopes:
+        - openid
+        - email
+
+      SupportedIdentityProviders:
+        - COGNITO
+
+      CallbackURLs:
+        - !Ref CallbackURL
+
+      DefaultRedirectURI: !Ref CallbackURL
+
+      LogoutURLs:
+        - !Ref LogoutURL
+
+  AeriqUserPoolDomain:
+    Type: AWS::Cognito::UserPoolDomain
+
+    Properties:
+      Domain: !Ref CognitoDomainPrefix
+      UserPoolId: !Ref AeriqUserPool
+      ManagedLoginVersion: 1
+
+  AeriqAdministratorGroup:
+    Type: AWS::Cognito::UserPoolGroup
+
+    Properties:
+      GroupName: aeriq-admins
+
+      Description: >
+        Authorized administrators for AERIQ pipeline operations
+
+      UserPoolId: !Ref AeriqUserPool
+
+      Precedence: 0
+
+Outputs:
+
+  UserPoolId:
+    Description: AERIQ Cognito user pool ID
+    Value: !Ref AeriqUserPool
+
+  UserPoolArn:
+    Description: AERIQ Cognito user pool ARN
+    Value: !GetAtt AeriqUserPool.Arn
+
+  AppClientId:
+    Description: Public dashboard application client ID
+    Value: !Ref AeriqDashboardClient
+
+  CognitoDomain:
+    Description: Cognito hosted authentication domain
+    Value: !Sub >
+      https://${CognitoDomainPrefix}.auth.${AWS::Region}.amazoncognito.com
+
+  TokenIssuer:
+    Description: JWT issuer for API Gateway authorization
+    Value: !Sub >
+      https://cognito-idp.${AWS::Region}.amazonaws.com/${AeriqUserPool}
+
+  AdministratorGroup:
+    Description: Required group for privileged pipeline operations
+    Value: !Ref AeriqAdministratorGroup
