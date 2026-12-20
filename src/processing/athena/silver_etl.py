@@ -2,19 +2,21 @@ import argparse
 import json
 import logging
 from datetime import UTC, datetime
-from pathlib import Path
 from uuid import uuid4
 
 from src.processing.athena.query_executor import (
     AthenaQueryExecutor,
 )
+from src.processing.runtime.config import (
+    DEFAULT_AWS_PROFILE,
+    OUTPUT_DIR,
+    SQL_ROOT,
+)
 
 logger = logging.getLogger(__name__)
 
-ROOT = Path(__file__).resolve().parents[3]
+SQL_DIR = SQL_ROOT / "silver"
 
-SQL_DIR = ROOT / "sql" / "athena" / "silver"
-OUTPUT_DIR = ROOT / "data" / "processing"
 
 DATASETS = {
     "aircraft_positions": {
@@ -41,6 +43,7 @@ DATASETS = {
 
 
 def verify_previous_validation():
+    """Verify the current Silver SQL quality gate."""
 
     path = OUTPUT_DIR / "athena_silver_sql_test.json"
 
@@ -52,21 +55,67 @@ def verify_previous_validation():
     report = json.loads(path.read_text())
 
     if (
-        report["status"] != "SUCCESS"
-        or report["datasets_passed"] != 5
-        or report["datasets_failed"] != 0
-        or not report.get("baseline_verification")
+        report.get("status") != "SUCCESS"
+        or report.get("datasets_tested") != len(DATASETS)
+        or report.get("datasets_passed") != len(DATASETS)
+        or report.get("datasets_failed") != 0
     ):
         raise RuntimeError(
             "Silver SQL validation must pass before CTAS."
         )
 
-    logger.info("Silver SQL validation gate passed.")
+    results = report.get("results", {})
+
+    if set(results) != set(DATASETS):
+        raise RuntimeError(
+            "Silver SQL validation dataset mismatch."
+        )
+
+    for dataset in DATASETS:
+
+        result = results[dataset]
+
+        if result.get("status") != "SUCCESS":
+            raise RuntimeError(
+                f"SQL validation failed for {dataset}."
+            )
+
+        valid = result.get("valid_records")
+        rejected = result.get("rejected_records")
+        total = result.get("total_records")
+
+        if (
+            type(valid) is not int
+            or type(rejected) is not int
+            or type(total) is not int
+            or valid < 0
+            or rejected < 0
+            or total <= 0
+            or valid + rejected != total
+        ):
+            raise RuntimeError(
+                f"Invalid validation counts for {dataset}."
+            )
+
+        if (
+            report.get("baseline_verification")
+            and result.get("baseline_passed") is not True
+        ):
+            raise RuntimeError(
+                f"Baseline validation failed for {dataset}."
+            )
+
+    logger.info(
+        "Silver SQL validation gate passed. "
+        "Baseline verification: %s",
+        report.get("baseline_verification", False),
+    )
 
     return report
 
 
 def load_transformation(dataset, bronze):
+    """Load a Silver SQL transformation."""
 
     path = SQL_DIR / f"{dataset}.sql"
 
@@ -85,6 +134,7 @@ def create_parquet_table(
     location,
     transformation,
 ):
+    """Materialize an Athena transformation as Parquet."""
 
     sql = f"""
         CREATE TABLE {database}.{table}
@@ -104,6 +154,7 @@ def create_parquet_table(
 
 
 def count_records(executor, database, table):
+    """Count records in a materialized Athena table."""
 
     result = executor.query(
         f"""
@@ -127,7 +178,7 @@ def main():
 
     parser.add_argument(
         "--PROFILE",
-        default="aeriq",
+        default=DEFAULT_AWS_PROFILE,
     )
 
     parser.add_argument(
@@ -147,7 +198,7 @@ def main():
         format="%(asctime)s %(levelname)s %(message)s",
     )
 
-    baseline = verify_previous_validation()
+    validation_report = verify_previous_validation()
 
     bronze = f"aeriq_{args.ENVIRONMENT}_bronze"
     silver = f"aeriq_{args.ENVIRONMENT}_silver"
@@ -173,6 +224,10 @@ def main():
         "processing_run_id": run_id,
         "started_at": started_at.isoformat(),
         "airlabs_enabled": True,
+        "baseline_verification": validation_report.get(
+            "baseline_verification",
+            False,
+        ),
         "datasets": {},
     }
 
@@ -231,7 +286,7 @@ def main():
                 table,
             )
 
-            expected = baseline["results"][dataset]
+            expected = validation_report["results"][dataset]
 
             expected_valid = expected["valid_records"]
             expected_rejected = expected["rejected_records"]
@@ -324,7 +379,7 @@ def main():
             + total_duplicates
         )
 
-        if total_raw != baseline["total_raw_records"]:
+        if total_raw != validation_report["total_raw_records"]:
             raise RuntimeError(
                 "Global record reconciliation failed."
             )

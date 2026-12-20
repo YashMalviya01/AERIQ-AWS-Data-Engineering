@@ -1,0 +1,98 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "CloudWatchLogging",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "Resource": "arn:aws:logs:ap-southeast-2:562732751818:log-group:/aws/lambda/aeriq-dev-processing:*"
+    },
+    {
+      "Sid": "AthenaExecution",
+      "Effect": "Allow",
+      "Action": [
+        "athena:GetWorkGroup",
+        "athena:StartQueryExecution",
+        "athena:StopQueryExecution",
+        "athena:GetQueryExecution",
+        "athena:GetQueryResults",
+        "athena:BatchGetQueryExecution",
+        "athena:ListQueryExecutions"
+      ],
+      "Resource": "arn:aws:athena:ap-southeast-2:562732751818:workgroup/aeriq-dev-analytics"
+    },
+    {
+      "Sid": "AthenaCatalog",
+      "Effect": "Allow",
+      "Action": "athena:GetDataCatalog",
+      "Resource": "arn:aws:athena:ap-southeast-2:562732751818:datacatalog/AwsDataCatalog"
+    },
+    {
+      "Sid": "GlueCatalog",
+      "Effect": "Allow",
+      "Action": [
+        "glue:GetDatabase",
+        "glue:GetDatabases",
+        "glue:GetTable",
+        "glue:GetTables",
+        "glue:CreateTable",
+        "glue:UpdateTable",
+        "glue:DeleteTable",
+        "glue:GetPartition",
+        "glue:GetPartitions",
+        "glue:BatchGetPartition",
+        "glue:CreatePartition",
+        "glue:UpdatePartition",
+        "glue:DeletePartition",
+        "glue:BatchCreatePartition",
+        "glue:BatchDeletePartition"
+      ],
+      "Resource": [
+        "arn:aws:glue:ap-southeast-2:562732751818:catalog",
+        "arn:aws:glue:ap-southeast-2:562732751818:database/aeriq_dev_*",
+        "arn:aws:glue:ap-southeast-2:562732751818:table/aeriq_dev_*/*"
+      ]
+    },
+    {
+      "Sid": "DataLakeAccess",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetBucketLocation",
+        "s3:ListBucket",
+        "s3:ListBucketMultipartUploads"
+      ],
+      "Resource": "arn:aws:s3:::aeriq-data-lake-562732751818"
+    },
+    {
+      "Sid": "ReadSourceData",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": [
+        "arn:aws:s3:::aeriq-data-lake-562732751818/bronze/*",
+        "arn:aws:s3:::aeriq-data-lake-562732751818/reference/*"
+      ]
+    },
+    {
+      "Sid": "WriteProcessedData",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:AbortMultipartUpload",
+        "s3:ListMultipartUploadParts"
+      ],
+      "Resource": [
+        "arn:aws:s3:::aeriq-data-lake-562732751818/bronze-normalized/*",
+        "arn:aws:s3:::aeriq-data-lake-562732751818/silver/*",
+        "arn:aws:s3:::aeriq-data-lake-562732751818/gold/*",
+        "arn:aws:s3:::aeriq-data-lake-562732751818/quarantine/*",
+        "arn:aws:s3:::aeriq-data-lake-562732751818/athena-results/*",
+        "arn:aws:s3:::aeriq-data-lake-562732751818/reference/athena/*",
+        "arn:aws:s3:::aeriq-data-lake-562732751818/manifests/pipeline/*"
+      ]
+    }
+  ]
+}

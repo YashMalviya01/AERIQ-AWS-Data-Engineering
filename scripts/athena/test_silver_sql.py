@@ -1,5 +1,7 @@
 import logging
 
+from src.processing.runtime.config import DEFAULT_AWS_PROFILE, OUTPUT_DIR, SQL_ROOT
+
 logger = logging.getLogger(__name__)
 import argparse
 import json
@@ -11,9 +13,9 @@ from src.processing.athena.query_executor import (
 
 ROOT = Path(__file__).resolve().parents[2]
 
-SQL_DIR = ROOT / "sql" / "athena" / "silver"
+SQL_DIR = SQL_ROOT / "silver"
 
-OUTPUT_DIR = ROOT / "data" / "processing"
+
 
 
 BASELINE = {
@@ -51,7 +53,7 @@ def main():
 
     parser.add_argument(
         "--PROFILE",
-        default="aeriq",
+        default=DEFAULT_AWS_PROFILE,
     )
 
     parser.add_argument(
@@ -252,7 +254,7 @@ def main():
     print(json.dumps(summary, indent=4))
 
     print(
-        f"\nReport saved: {output.relative_to(ROOT)}"
+        f"\nReport saved: {output}"
     )
 
     if failures:

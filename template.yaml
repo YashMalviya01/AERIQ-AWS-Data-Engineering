@@ -247,7 +247,7 @@ Resources:
             Queue: !GetAtt FlightQueue.Arn
             BatchSize: 5
             MaximumBatchingWindowInSeconds: 0
-            Enabled: false
+            Enabled: true
             FunctionResponseTypes:
               - ReportBatchItemFailures
             ScalingConfig:

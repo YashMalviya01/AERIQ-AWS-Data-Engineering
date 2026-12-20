@@ -2,6 +2,8 @@ import argparse
 import json
 import logging
 
+from src.processing.runtime.config import DEFAULT_AWS_PROFILE, OUTPUT_DIR
+
 logger = logging.getLogger(__name__)
 import re
 from pathlib import Path
@@ -11,7 +13,7 @@ from src.processing.athena.query_executor import (
 )
 
 ROOT = Path(__file__).resolve().parents[3]
-OUTPUT_DIR = ROOT / "data" / "processing"
+
 
 
 PRIMARY_KEYS = {
@@ -121,7 +123,7 @@ def main():
 
     parser.add_argument(
         "--PROFILE",
-        default="aeriq",
+        default=DEFAULT_AWS_PROFILE,
     )
 
     parser.add_argument(
@@ -803,7 +805,7 @@ def main():
     }, indent=4))
 
     print(
-        f"\nReport: {output.relative_to(ROOT)}"
+        f"\nReport: {output}"
     )
 
     if summary["status"] != "SUCCESS":

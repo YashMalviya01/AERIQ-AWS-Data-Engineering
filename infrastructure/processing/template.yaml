@@ -1,0 +1,94 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+
+Description: AERIQ processing and orchestration infrastructure
+
+Parameters:
+  Environment:
+    Type: String
+    Default: dev
+    AllowedValues:
+      - dev
+
+  DataBucket:
+    Type: String
+    Default: aeriq-data-lake-562732751818
+
+Resources:
+  ExecutionLockTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: RetainExceptOnCreate
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Sub aeriq-${Environment}-execution-locks
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: lock_name
+          AttributeType: S
+      KeySchema:
+        - AttributeName: lock_name
+          KeyType: HASH
+      SSESpecification:
+        SSEEnabled: true
+
+  ProcessingLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/aeriq-${Environment}-processing
+      RetentionInDays: 7
+
+  OrchestrationLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/aeriq-${Environment}-orchestration
+      RetentionInDays: 7
+
+  ProcessingFunction:
+    Type: AWS::Serverless::Function
+    DependsOn: ProcessingLogGroup
+    Properties:
+      FunctionName: !Sub aeriq-${Environment}-processing
+      Runtime: python3.12
+      Architectures:
+        - arm64
+      Handler: src.processing.runtime.handler.lambda_handler
+      CodeUri: ../../build/pipeline/
+      MemorySize: 1024
+      Timeout: 900
+      EphemeralStorage:
+        Size: 1024
+      Role: !Sub arn:aws:iam::${AWS::AccountId}:role/aeriq-processing-role
+      Environment:
+        Variables:
+          ENVIRONMENT: !Ref Environment
+          DATA_BUCKET: !Ref DataBucket
+
+  OrchestrationFunction:
+    Type: AWS::Serverless::Function
+    DependsOn: OrchestrationLogGroup
+    Properties:
+      FunctionName: !Sub aeriq-${Environment}-orchestration
+      Runtime: python3.12
+      Architectures:
+        - arm64
+      Handler: src.orchestration.handler.lambda_handler
+      CodeUri: ../../build/pipeline/
+      MemorySize: 256
+      Timeout: 30
+      Role: !Sub arn:aws:iam::${AWS::AccountId}:role/aeriq-orchestration-role
+      Environment:
+        Variables:
+          ENVIRONMENT: !Ref Environment
+          DATA_BUCKET: !Ref DataBucket
+          EXECUTION_LOCK_TABLE_NAME: !Ref ExecutionLockTable
+          PIPELINE_TABLE_NAME: !Sub aeriq-${Environment}-pipeline-runs
+
+Outputs:
+  ProcessingFunctionArn:
+    Value: !GetAtt ProcessingFunction.Arn
+
+  OrchestrationFunctionArn:
+    Value: !GetAtt OrchestrationFunction.Arn
+
+  ExecutionLockTableName:
+    Value: !Ref ExecutionLockTable

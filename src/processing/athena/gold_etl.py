@@ -9,13 +9,14 @@ from uuid import uuid4
 from src.processing.athena.query_executor import (
     AthenaQueryExecutor,
 )
+from src.processing.runtime.config import DEFAULT_AWS_PROFILE, OUTPUT_DIR, SQL_ROOT
 
 logger = logging.getLogger(__name__)
 
 ROOT = Path(__file__).resolve().parents[3]
 
-SQL_DIR = ROOT / "sql" / "athena" / "gold"
-OUTPUT_DIR = ROOT / "data" / "processing"
+SQL_DIR = SQL_ROOT / "gold"
+
 
 
 DIMENSIONS = (
@@ -197,7 +198,7 @@ def main():
 
     parser.add_argument(
         "--PROFILE",
-        default="aeriq",
+        default=DEFAULT_AWS_PROFILE,
     )
 
     parser.add_argument(
@@ -460,7 +461,7 @@ def main():
                 f"{details.get('records', 'UNVERIFIED')}"
             )
 
-        print(f"\nReport: {output.relative_to(ROOT)}")
+        print(f"\nReport: {output}")
 
     if summary["status"] != "SUCCESS":
         raise SystemExit(1)

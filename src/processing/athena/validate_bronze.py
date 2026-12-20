@@ -2,12 +2,12 @@ import argparse
 import json
 import logging
 
-logger = logging.getLogger(__name__)
-from pathlib import Path
-
 from src.processing.athena.query_executor import (
     AthenaQueryExecutor,
 )
+from src.processing.runtime.config import OUTPUT_DIR
+
+logger = logging.getLogger(__name__)
 
 
 def main():
@@ -377,20 +377,20 @@ def main():
         "results": results,
     }
 
-    output = Path(
-        "data/processing/athena_bronze_validation.json"
-    )
-
-    output.parent.mkdir(
+    OUTPUT_DIR.mkdir(
         parents=True,
         exist_ok=True,
     )
+
+    output = OUTPUT_DIR / "athena_bronze_validation.json"
 
     output.write_text(
         json.dumps(summary, indent=4)
     )
 
     print(json.dumps(summary, indent=4))
+
+    logger.info("Validation report saved: %s", output)
 
     if summary["status"] != "SUCCESS":
         raise SystemExit(1)

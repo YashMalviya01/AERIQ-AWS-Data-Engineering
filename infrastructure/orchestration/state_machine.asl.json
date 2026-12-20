@@ -1,0 +1,484 @@
+{
+    "Comment": "AERIQ aviation data engineering pipeline",
+    "StartAt": "Initialize",
+    "TimeoutSeconds": 10800,
+    "States": {
+        "Initialize": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::lambda:invoke",
+            "Parameters": {
+                "FunctionName": "${OrchestrationFunctionArn}",
+                "Payload": {
+                    "action": "initialize",
+                    "execution_arn.$": "$$.Execution.Id",
+                    "execution_id.$": "$$.Execution.Name",
+                    "started_at.$": "$$.Execution.StartTime",
+                    "refresh_airports": false
+                }
+            },
+            "ResultSelector": {
+                "execution_arn.$": "$.Payload.execution_arn",
+                "execution_id.$": "$.Payload.execution_id",
+                "run_id.$": "$.Payload.run_id",
+                "started_at.$": "$.Payload.started_at",
+                "refresh_airports.$": "$.Payload.refresh_airports"
+            },
+            "ResultPath": "$.identity",
+            "Next": "AcquireLock"
+        },
+        "AcquireLock": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::lambda:invoke",
+            "Parameters": {
+                "FunctionName": "${OrchestrationFunctionArn}",
+                "Payload": {
+                    "action": "acquire_lock",
+                    "execution_arn.$": "$.identity.execution_arn",
+                    "execution_id.$": "$.identity.execution_id",
+                    "run_id.$": "$.identity.run_id",
+                    "started_at.$": "$.identity.started_at"
+                }
+            },
+            "ResultSelector": {
+                "result.$": "$.Payload"
+            },
+            "ResultPath": "$.lock",
+            "Next": "CheckLock"
+        },
+        "CheckLock": {
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "Variable": "$.lock.result.acquired",
+                    "BooleanEquals": true,
+                    "Next": "RecordStart"
+                }
+            ],
+            "Default": "PipelineBusy"
+        },
+        "PipelineBusy": {
+            "Type": "Fail",
+            "Error": "PipelineBusy",
+            "Cause": "Another execution owns the pipeline lock."
+        },
+        "RecordStart": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::lambda:invoke",
+            "Parameters": {
+                "FunctionName": "${OrchestrationFunctionArn}",
+                "Payload": {
+                    "action": "record_progress",
+                    "execution_arn.$": "$.identity.execution_arn",
+                    "execution_id.$": "$.identity.execution_id",
+                    "run_id.$": "$.identity.run_id",
+                    "started_at.$": "$.identity.started_at",
+                    "status": "RUNNING",
+                    "stage": "ingestion"
+                }
+            },
+            "ResultSelector": {
+                "result.$": "$.Payload"
+            },
+            "ResultPath": "$.manifest",
+            "Next": "RunIngestion",
+            "Catch": [
+                {
+                    "ErrorEquals": [
+                        "States.ALL"
+                    ],
+                    "ResultPath": "$.error",
+                    "Next": "RecordFailure"
+                }
+            ]
+        },
+        "RunIngestion": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::lambda:invoke",
+            "Parameters": {
+                "FunctionName": "${IngestionFunctionArn}",
+                "Payload": {
+                    "run_id.$": "$.identity.run_id",
+                    "refresh_airports.$": "$.identity.refresh_airports"
+                }
+            },
+            "ResultPath": null,
+            "TimeoutSeconds": 660,
+            "Next": "InitializeReconciliation",
+            "Catch": [
+                {
+                    "ErrorEquals": [
+                        "States.ALL"
+                    ],
+                    "ResultPath": "$.error",
+                    "Next": "RecordFailure"
+                }
+            ]
+        },
+        "InitializeReconciliation": {
+            "Type": "Pass",
+            "Result": {
+                "attempt": 0
+            },
+            "ResultPath": "$.poll",
+            "Next": "ReconcileIngestion"
+        },
+        "ReconcileIngestion": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::lambda:invoke",
+            "Parameters": {
+                "FunctionName": "${OrchestrationFunctionArn}",
+                "Payload": {
+                    "action": "reconcile_ingestion",
+                    "execution_arn.$": "$.identity.execution_arn",
+                    "execution_id.$": "$.identity.execution_id",
+                    "run_id.$": "$.identity.run_id",
+                    "started_at.$": "$.identity.started_at",
+                    "deadline": "9999-12-31T23:59:59+00:00"
+                }
+            },
+            "ResultSelector": {
+                "result.$": "$.Payload"
+            },
+            "ResultPath": "$.reconciliation",
+            "Next": "CheckReconciliation",
+            "Catch": [
+                {
+                    "ErrorEquals": [
+                        "States.ALL"
+                    ],
+                    "ResultPath": "$.error",
+                    "Next": "RecordFailure"
+                }
+            ]
+        },
+        "CheckReconciliation": {
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "Variable": "$.reconciliation.result.status",
+                    "StringEquals": "SUCCESS",
+                    "Next": "NormalizeBronze"
+                },
+                {
+                    "Variable": "$.reconciliation.result.status",
+                    "StringEquals": "FAILED",
+                    "Next": "ReconciliationFailed"
+                }
+            ],
+            "Default": "CheckPollLimit"
+        },
+        "CheckPollLimit": {
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "Variable": "$.poll.attempt",
+                    "NumericGreaterThanEquals": 60,
+                    "Next": "ReconciliationFailed"
+                }
+            ],
+            "Default": "WaitForConsumer"
+        },
+        "WaitForConsumer": {
+            "Type": "Wait",
+            "Seconds": 15,
+            "Next": "IncrementPoll"
+        },
+        "IncrementPoll": {
+            "Type": "Pass",
+            "Parameters": {
+                "attempt.$": "States.MathAdd($.poll.attempt, 1)"
+            },
+            "ResultPath": "$.poll",
+            "Next": "ReconcileIngestion"
+        },
+        "ReconciliationFailed": {
+            "Type": "Pass",
+            "Parameters": {
+                "Error": "IngestionReconciliationFailed",
+                "Cause": "Ingestion failed or reconciliation limit reached."
+            },
+            "ResultPath": "$.error",
+            "Next": "RecordFailure"
+        },
+        "NormalizeBronze": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::lambda:invoke",
+            "Parameters": {
+                "FunctionName": "${ProcessingFunctionArn}",
+                "Payload": {
+                    "execution_id.$": "$.identity.execution_id",
+                    "stage": "normalize_bronze"
+                }
+            },
+            "TimeoutSeconds": 960,
+            "ResultPath": null,
+            "Next": "RegisterBronze",
+            "Catch": [
+                {
+                    "ErrorEquals": [
+                        "States.ALL"
+                    ],
+                    "ResultPath": "$.error",
+                    "Next": "RecordFailure"
+                }
+            ]
+        },
+        "RegisterBronze": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::lambda:invoke",
+            "Parameters": {
+                "FunctionName": "${ProcessingFunctionArn}",
+                "Payload": {
+                    "execution_id.$": "$.identity.execution_id",
+                    "stage": "register_bronze"
+                }
+            },
+            "TimeoutSeconds": 960,
+            "ResultPath": null,
+            "Next": "ValidateBronze",
+            "Catch": [
+                {
+                    "ErrorEquals": [
+                        "States.ALL"
+                    ],
+                    "ResultPath": "$.error",
+                    "Next": "RecordFailure"
+                }
+            ]
+        },
+        "ValidateBronze": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::lambda:invoke",
+            "Parameters": {
+                "FunctionName": "${ProcessingFunctionArn}",
+                "Payload": {
+                    "execution_id.$": "$.identity.execution_id",
+                    "stage": "validate_bronze"
+                }
+            },
+            "TimeoutSeconds": 960,
+            "ResultPath": null,
+            "Next": "TestSilverSql",
+            "Catch": [
+                {
+                    "ErrorEquals": [
+                        "States.ALL"
+                    ],
+                    "ResultPath": "$.error",
+                    "Next": "RecordFailure"
+                }
+            ]
+        },
+        "TestSilverSql": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::lambda:invoke",
+            "Parameters": {
+                "FunctionName": "${ProcessingFunctionArn}",
+                "Payload": {
+                    "execution_id.$": "$.identity.execution_id",
+                    "stage": "test_silver_sql"
+                }
+            },
+            "TimeoutSeconds": 960,
+            "ResultPath": null,
+            "Next": "SilverEtl",
+            "Catch": [
+                {
+                    "ErrorEquals": [
+                        "States.ALL"
+                    ],
+                    "ResultPath": "$.error",
+                    "Next": "RecordFailure"
+                }
+            ]
+        },
+        "SilverEtl": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::lambda:invoke",
+            "Parameters": {
+                "FunctionName": "${ProcessingFunctionArn}",
+                "Payload": {
+                    "execution_id.$": "$.identity.execution_id",
+                    "stage": "silver_etl"
+                }
+            },
+            "TimeoutSeconds": 960,
+            "ResultPath": null,
+            "Next": "ValidateSilver",
+            "Catch": [
+                {
+                    "ErrorEquals": [
+                        "States.ALL"
+                    ],
+                    "ResultPath": "$.error",
+                    "Next": "RecordFailure"
+                }
+            ]
+        },
+        "ValidateSilver": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::lambda:invoke",
+            "Parameters": {
+                "FunctionName": "${ProcessingFunctionArn}",
+                "Payload": {
+                    "execution_id.$": "$.identity.execution_id",
+                    "stage": "validate_silver"
+                }
+            },
+            "TimeoutSeconds": 960,
+            "ResultPath": null,
+            "Next": "GoldEtl",
+            "Catch": [
+                {
+                    "ErrorEquals": [
+                        "States.ALL"
+                    ],
+                    "ResultPath": "$.error",
+                    "Next": "RecordFailure"
+                }
+            ]
+        },
+        "GoldEtl": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::lambda:invoke",
+            "Parameters": {
+                "FunctionName": "${ProcessingFunctionArn}",
+                "Payload": {
+                    "execution_id.$": "$.identity.execution_id",
+                    "stage": "gold_etl"
+                }
+            },
+            "TimeoutSeconds": 960,
+            "ResultPath": null,
+            "Next": "ValidateGold",
+            "Catch": [
+                {
+                    "ErrorEquals": [
+                        "States.ALL"
+                    ],
+                    "ResultPath": "$.error",
+                    "Next": "RecordFailure"
+                }
+            ]
+        },
+        "ValidateGold": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::lambda:invoke",
+            "Parameters": {
+                "FunctionName": "${ProcessingFunctionArn}",
+                "Payload": {
+                    "execution_id.$": "$.identity.execution_id",
+                    "stage": "validate_gold"
+                }
+            },
+            "TimeoutSeconds": 960,
+            "ResultPath": null,
+            "Next": "RecordSuccess",
+            "Catch": [
+                {
+                    "ErrorEquals": [
+                        "States.ALL"
+                    ],
+                    "ResultPath": "$.error",
+                    "Next": "RecordFailure"
+                }
+            ]
+        },
+        "RecordSuccess": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::lambda:invoke",
+            "Parameters": {
+                "FunctionName": "${OrchestrationFunctionArn}",
+                "Payload": {
+                    "action": "finalize",
+                    "execution_arn.$": "$.identity.execution_arn",
+                    "execution_id.$": "$.identity.execution_id",
+                    "run_id.$": "$.identity.run_id",
+                    "started_at.$": "$.identity.started_at",
+                    "status": "SUCCESS",
+                    "stage": "processing_complete",
+                    "details.$": "$.reconciliation.result"
+                }
+            },
+            "ResultSelector": {
+                "result.$": "$.Payload"
+            },
+            "ResultPath": "$.manifest",
+            "Next": "ReleaseLock",
+            "Catch": [
+                {
+                    "ErrorEquals": [
+                        "States.ALL"
+                    ],
+                    "ResultPath": "$.error",
+                    "Next": "RecordFailure"
+                }
+            ]
+        },
+        "ReleaseLock": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::lambda:invoke",
+            "Parameters": {
+                "FunctionName": "${OrchestrationFunctionArn}",
+                "Payload": {
+                    "action": "release_lock",
+                    "execution_arn.$": "$.identity.execution_arn",
+                    "execution_id.$": "$.identity.execution_id",
+                    "run_id.$": "$.identity.run_id",
+                    "started_at.$": "$.identity.started_at",
+                    "safe_to_release": true
+                }
+            },
+            "ResultSelector": {
+                "result.$": "$.Payload"
+            },
+            "ResultPath": "$.release",
+            "Next": "CheckRelease"
+        },
+        "CheckRelease": {
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "Variable": "$.release.result.released",
+                    "BooleanEquals": true,
+                    "Next": "PipelineSucceeded"
+                }
+            ],
+            "Default": "LockReleaseFailed"
+        },
+        "LockReleaseFailed": {
+            "Type": "Fail",
+            "Error": "LockReleaseFailed"
+        },
+        "PipelineSucceeded": {
+            "Type": "Succeed"
+        },
+        "RecordFailure": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::lambda:invoke",
+            "Parameters": {
+                "FunctionName": "${OrchestrationFunctionArn}",
+                "Payload": {
+                    "action": "finalize",
+                    "execution_arn.$": "$.identity.execution_arn",
+                    "execution_id.$": "$.identity.execution_id",
+                    "run_id.$": "$.identity.run_id",
+                    "started_at.$": "$.identity.started_at",
+                    "status": "FAILED",
+                    "stage": "pipeline_failed",
+                    "details.$": "$.error"
+                }
+            },
+            "ResultSelector": {
+                "result.$": "$.Payload"
+            },
+            "ResultPath": "$.manifest",
+            "Next": "PipelineFailed"
+        },
+        "PipelineFailed": {
+            "Type": "Fail",
+            "Error": "PipelineFailed",
+            "Cause": "Pipeline failed. Lock retained for safe recovery."
+        }
+    }
+}

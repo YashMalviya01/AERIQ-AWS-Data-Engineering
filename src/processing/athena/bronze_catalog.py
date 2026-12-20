@@ -2,7 +2,6 @@ import argparse
 import json
 import logging
 from datetime import UTC, datetime
-from pathlib import Path
 
 import boto3
 
@@ -12,10 +11,11 @@ from src.processing.athena.query_executor import (
 from src.processing.common.bronze_inventory import (
     discover_bronze,
 )
+from src.processing.runtime.config import SQL_ROOT
 
 logger = logging.getLogger(__name__)
 
-SQL_DIR = Path("sql/athena/bronze")
+SQL_DIR = SQL_ROOT / "bronze"
 
 DATASETS = (
     "aircraft_positions",

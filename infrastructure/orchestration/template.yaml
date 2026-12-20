@@ -1,0 +1,31 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+
+Description: AERIQ Step Functions pipeline orchestration
+
+Parameters:
+  Environment:
+    Type: String
+    Default: dev
+    AllowedValues:
+      - dev
+
+Resources:
+  PipelineStateMachine:
+    Type: AWS::Serverless::StateMachine
+    Properties:
+      Name: !Sub aeriq-${Environment}-pipeline
+      Type: STANDARD
+
+      Role: !Sub arn:aws:iam::${AWS::AccountId}:role/aeriq-stepfunctions-role
+
+      DefinitionUri: state_machine.asl.json
+
+      DefinitionSubstitutions:
+        OrchestrationFunctionArn: !Sub arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:aeriq-${Environment}-orchestration
+        ProcessingFunctionArn: !Sub arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:aeriq-${Environment}-processing
+        IngestionFunctionArn: !Sub arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:aeriq-${Environment}-ingestion
+
+Outputs:
+  StateMachineArn:
+    Value: !Ref PipelineStateMachine
