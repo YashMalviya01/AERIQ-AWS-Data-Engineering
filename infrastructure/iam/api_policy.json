@@ -1,0 +1,54 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "CloudWatchLogging",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "Resource": "arn:aws:logs:ap-southeast-2:562732751818:log-group:/aws/lambda/aeriq-dev-api:*"
+    },
+    {
+      "Sid": "ReadDashboardSnapshot",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::aeriq-dashboard-562732751818/snapshots/latest/dashboard.json"
+    },
+    {
+      "Sid": "CheckDashboardBucket",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:aws:s3:::aeriq-dashboard-562732751818"
+    },
+    {
+      "Sid": "ReadExecutionLock",
+      "Effect": "Allow",
+      "Action": "dynamodb:GetItem",
+      "Resource": "arn:aws:dynamodb:ap-southeast-2:562732751818:table/aeriq-dev-execution-locks",
+      "Condition": {
+        "ForAllValues:StringEquals": {
+          "dynamodb:LeadingKeys": [
+            "aeriq-pipeline"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "ManagePipelineExecutions",
+      "Effect": "Allow",
+      "Action": [
+        "states:StartExecution",
+        "states:ListExecutions"
+      ],
+      "Resource": "arn:aws:states:ap-southeast-2:562732751818:stateMachine:aeriq-dev-pipeline"
+    },
+    {
+      "Sid": "ReadPipelineExecutionStatus",
+      "Effect": "Allow",
+      "Action": "states:DescribeExecution",
+      "Resource": "arn:aws:states:ap-southeast-2:562732751818:execution:aeriq-dev-pipeline:*"
+    }
+  ]
+}

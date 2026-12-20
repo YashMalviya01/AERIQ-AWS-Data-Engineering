@@ -1,0 +1,210 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+
+Description: AERIQ API Gateway and Lambda infrastructure
+
+Parameters:
+  Environment:
+    Type: String
+    Default: dev
+    AllowedValues:
+      - dev
+
+  DataBucket:
+    Type: String
+    Default: aeriq-data-lake-562732751818
+
+  DashboardBucket:
+    Type: String
+    Default: aeriq-dashboard-562732751818
+
+  CognitoUserPoolId:
+    Type: String
+
+  CognitoAppClientId:
+    Type: String
+
+  FrontendOrigin:
+    Type: String
+    Default: http://localhost:5173
+
+  AdminGroup:
+    Type: String
+    Default: aeriq-admins
+
+Resources:
+
+  # ==========================================
+  # CLOUDWATCH LOGGING
+  # ==========================================
+
+  ApiLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/aeriq-${Environment}-api
+      RetentionInDays: 7
+
+  # ==========================================
+  # API GATEWAY HTTP API
+  # ==========================================
+
+  AeriqHttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      Name: !Sub aeriq-${Environment}-http-api
+      StageName: "$default"
+
+      CorsConfiguration:
+        AllowOrigins:
+          - !Ref FrontendOrigin
+        AllowMethods:
+          - GET
+          - POST
+          - OPTIONS
+        AllowHeaders:
+          - Authorization
+          - Content-Type
+        MaxAge: 300
+
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 20
+        ThrottlingRateLimit: 10
+
+      Auth:
+        Authorizers:
+          CognitoAuthorizer:
+            IdentitySource: "$request.header.Authorization"
+            JwtConfiguration:
+              issuer: !Sub https://cognito-idp.${AWS::Region}.amazonaws.com/${CognitoUserPoolId}
+              audience:
+                - !Ref CognitoAppClientId
+
+      Tags:
+        Project: AERIQ
+        Environment: !Ref Environment
+        Component: API
+
+  # ==========================================
+  # API LAMBDA FUNCTION
+  # ==========================================
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    DependsOn: ApiLogGroup
+
+    Properties:
+      FunctionName: !Sub aeriq-${Environment}-api
+
+      Runtime: python3.12
+
+      Architectures:
+        - arm64
+
+      Handler: src.api.handler.lambda_handler
+
+      CodeUri: ../../build/api/
+
+      MemorySize: 256
+
+      Timeout: 15
+
+      Role: !Sub arn:aws:iam::${AWS::AccountId}:role/aeriq-api-role
+
+      Environment:
+        Variables:
+          ENVIRONMENT: !Ref Environment
+
+          DATA_BUCKET: !Ref DataBucket
+
+          DASHBOARD_BUCKET: !Ref DashboardBucket
+
+          STATE_MACHINE_ARN: !Sub arn:aws:states:${AWS::Region}:${AWS::AccountId}:stateMachine:aeriq-${Environment}-pipeline
+
+          EXECUTION_LOCK_TABLE_NAME: !Sub aeriq-${Environment}-execution-locks
+
+          ADMIN_GROUP: !Ref AdminGroup
+
+      Events:
+
+        # Public endpoints
+
+        HealthRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AeriqHttpApi
+            Path: /api/v1/health
+            Method: GET
+            PayloadFormatVersion: "2.0"
+
+        DashboardRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AeriqHttpApi
+            Path: /api/v1/dashboard
+            Method: GET
+            PayloadFormatVersion: "2.0"
+
+        LatestPipelineRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AeriqHttpApi
+            Path: /api/v1/pipeline/latest
+            Method: GET
+            PayloadFormatVersion: "2.0"
+
+        # Protected administrator endpoints
+
+        RunPipelineRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AeriqHttpApi
+            Path: /api/v1/pipeline/run
+            Method: POST
+            PayloadFormatVersion: "2.0"
+            Auth:
+              Authorizer: CognitoAuthorizer
+
+        PipelineStatusRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AeriqHttpApi
+            Path: /api/v1/pipeline/status/{id}
+            Method: GET
+            PayloadFormatVersion: "2.0"
+            Auth:
+              Authorizer: CognitoAuthorizer
+
+      Tags:
+        Project: AERIQ
+        Environment: !Ref Environment
+        Component: API
+
+# ==========================================
+# CLOUDFORMATION OUTPUTS
+# ==========================================
+
+Outputs:
+
+  ApiId:
+    Description: AERIQ HTTP API ID
+    Value: !Ref AeriqHttpApi
+
+  ApiEndpoint:
+    Description: AERIQ API base URL
+    Value: !Sub https://${AeriqHttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}
+
+  ApiFunctionName:
+    Description: API Lambda function name
+    Value: !Ref ApiFunction
+
+  ApiFunctionArn:
+    Description: API Lambda function ARN
+    Value: !GetAtt ApiFunction.Arn
+
+  ApiLogGroupName:
+    Description: API Lambda CloudWatch log group
+    Value: !Ref ApiLogGroup
+
+  HealthEndpoint:
+    Description: Public API health endpoint
+    Value: !Sub https://${AeriqHttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/api/v1/health
