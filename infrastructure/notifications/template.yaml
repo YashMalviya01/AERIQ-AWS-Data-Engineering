@@ -1,0 +1,152 @@
+
+AWSTemplateFormatVersion: "2010-09-09"
+
+Description: >
+  AERIQ notification infrastructure for Step Functions
+  pipeline execution status monitoring.
+
+Parameters:
+  Environment:
+    Type: String
+    Default: dev
+    AllowedValues:
+      - dev
+
+  NotificationEmail:
+    Type: String
+    NoEcho: true
+    Description: Email address for pipeline notifications
+
+Resources:
+  PipelineNotificationTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub aeriq-${Environment}-pipeline-notifications
+      DisplayName: AERIQ
+      Tags:
+        - Key: Project
+          Value: AERIQ
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Component
+          Value: Notifications
+        - Key: ManagedBy
+          Value: CloudFormation
+
+  PipelineEmailSubscription:
+    Type: AWS::SNS::Subscription
+    Properties:
+      TopicArn: !Ref PipelineNotificationTopic
+      Protocol: email
+      Endpoint: !Ref NotificationEmail
+
+  EventBridgeNotificationRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub aeriq-${Environment}-eventbridge-notifications-role
+
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: events.amazonaws.com
+            Action: sts:AssumeRole
+
+      Policies:
+        - PolicyName: PublishPipelineNotifications
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: sns:Publish
+                Resource: !Ref PipelineNotificationTopic
+
+      Tags:
+        - Key: Project
+          Value: AERIQ
+        - Key: Environment
+          Value: !Ref Environment
+
+  PipelineStatusRule:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: !Sub aeriq-${Environment}-pipeline-status
+
+      Description: >
+        Sends AERIQ pipeline execution status notifications to SNS
+
+      EventBusName: default
+      State: ENABLED
+
+      EventPattern:
+        source:
+          - aws.states
+
+        detail-type:
+          - Step Functions Execution Status Change
+
+        detail:
+          stateMachineArn:
+            - !Sub arn:${AWS::Partition}:states:${AWS::Region}:${AWS::AccountId}:stateMachine:aeriq-${Environment}-pipeline
+
+          status:
+            - SUCCEEDED
+            - FAILED
+            - TIMED_OUT
+            - ABORTED
+
+      Targets:
+        - Id: AERIQPipelineNotifications
+
+          Arn: !Ref PipelineNotificationTopic
+
+          RoleArn: !GetAtt EventBridgeNotificationRole.Arn
+
+          RetryPolicy:
+            MaximumEventAgeInSeconds: 86400
+            MaximumRetryAttempts: 185
+
+          InputTransformer:
+            InputPathsMap:
+              execution: $.detail.name
+              executionArn: $.detail.executionArn
+              region: $.region
+              status: $.detail.status
+              time: $.time
+
+            InputTemplate: !Sub |
+              "AERIQ | Pipeline Notification"
+              ""
+              "Execution: <execution>"
+              "Status: <status>"
+              "Environment: ${Environment}"
+              "AWS Region: <region>"
+              "Event Time: <time>"
+              ""
+              "Execution ARN: <executionArn>"
+              ""
+              "Please check AWS Step Functions and pipeline manifests for detailed execution results."
+              ""
+              "AERIQ - Aviation Intelligence Platform"
+
+      Tags:
+        - Key: Project
+          Value: AERIQ
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Component
+          Value: Notifications
+
+Outputs:
+  NotificationTopicArn:
+    Description: SNS notification topic ARN
+    Value: !Ref PipelineNotificationTopic
+
+  EventBridgeRuleArn:
+    Description: Pipeline execution status rule ARN
+    Value: !GetAtt PipelineStatusRule.Arn
+
+  NotificationRoleArn:
+    Description: EventBridge notification execution role ARN
+    Value: !GetAtt EventBridgeNotificationRole.Arn
