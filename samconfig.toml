@@ -52,3 +52,19 @@ region = "ap-southeast-2"
 confirm_changeset = true
 capabilities = "CAPABILITY_NAMED_IAM"
 disable_rollback = false
+
+[orchestration.global.parameters]
+region = "ap-southeast-2"
+
+[orchestration.validate.parameters]
+lint = true
+
+[orchestration.deploy.parameters]
+stack_name = "aeriq-dev-orchestration"
+resolve_s3 = false
+s3_bucket = "aeriq-artifacts-562732751818"
+s3_prefix = "sam/orchestration"
+confirm_changeset = true
+capabilities = "CAPABILITY_NAMED_IAM"
+role_arn = "arn:aws:iam::562732751818:role/aeriq-cloudformation-role"
+disable_rollback = false

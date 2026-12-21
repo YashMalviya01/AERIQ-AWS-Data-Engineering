@@ -10,6 +10,12 @@
         "arn:aws:lambda:ap-southeast-2:562732751818:function:aeriq-dev-processing",
         "arn:aws:lambda:ap-southeast-2:562732751818:function:aeriq-dev-orchestration"
       ]
+    },
+    {
+      "Sid": "InvokeDashboardPublisher",
+      "Effect": "Allow",
+      "Action": "lambda:InvokeFunction",
+      "Resource": "arn:aws:lambda:ap-southeast-2:562732751818:function:aeriq-dev-publisher"
     }
   ]
 }

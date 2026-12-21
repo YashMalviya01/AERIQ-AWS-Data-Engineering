@@ -25,6 +25,7 @@ Resources:
         OrchestrationFunctionArn: !Sub arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:aeriq-${Environment}-orchestration
         ProcessingFunctionArn: !Sub arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:aeriq-${Environment}-processing
         IngestionFunctionArn: !Sub arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:aeriq-${Environment}-ingestion
+        PublisherFunctionArn: !Sub arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:aeriq-${Environment}-publisher
 
 Outputs:
   StateMachineArn:
