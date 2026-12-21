@@ -1,0 +1,71 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+
+Description: AERIQ dashboard snapshot publisher
+
+Parameters:
+
+  Environment:
+    Type: String
+    Default: dev
+    AllowedValues:
+      - dev
+
+  DataBucket:
+    Type: String
+
+  DashboardBucket:
+    Type: String
+
+Resources:
+
+  PublisherLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/aeriq-${Environment}-publisher
+      RetentionInDays: 7
+
+  PublisherFunction:
+    Type: AWS::Serverless::Function
+    DependsOn: PublisherLogGroup
+
+    Properties:
+      FunctionName: !Sub aeriq-${Environment}-publisher
+      Description: Publish validated aviation dashboard snapshots
+
+      CodeUri: ../../build/publisher/
+      Handler: src.publishing.handler.lambda_handler
+
+      Runtime: python3.12
+
+      Architectures:
+        - arm64
+
+      MemorySize: 512
+      Timeout: 300
+
+      Role: !Sub arn:aws:iam::${AWS::AccountId}:role/aeriq-publisher-role
+
+      Environment:
+        Variables:
+          ENVIRONMENT: !Ref Environment
+          DATA_BUCKET: !Ref DataBucket
+          DASHBOARD_BUCKET: !Ref DashboardBucket
+          PUBLICATION_ENABLED: 'false'
+
+      Tags:
+        Project: AERIQ
+        Environment: !Ref Environment
+        Component: Publishing
+        ManagedBy: CloudFormation
+
+Outputs:
+
+  PublisherFunctionName:
+    Value: !Ref PublisherFunction
+
+  PublisherFunctionArn:
+    Value: !GetAtt PublisherFunction.Arn
+
+  PublisherLogGroupName:
+    Value: !Ref PublisherLogGroup

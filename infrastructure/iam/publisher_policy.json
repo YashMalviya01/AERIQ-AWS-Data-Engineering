@@ -1,0 +1,102 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "CloudWatchLogging",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "Resource": "arn:aws:logs:ap-southeast-2:562732751818:log-group:/aws/lambda/aeriq-dev-publisher:*"
+    },
+    {
+      "Sid": "ExecuteAthenaQueries",
+      "Effect": "Allow",
+      "Action": [
+        "athena:StartQueryExecution",
+        "athena:GetQueryExecution",
+        "athena:GetQueryResults",
+        "athena:StopQueryExecution",
+        "athena:GetWorkGroup"
+      ],
+      "Resource": "arn:aws:athena:ap-southeast-2:562732751818:workgroup/aeriq-dev-analytics"
+    },
+    {
+      "Sid": "ReadGoldCatalog",
+      "Effect": "Allow",
+      "Action": [
+        "glue:GetDatabase",
+        "glue:GetTable",
+        "glue:GetTables",
+        "glue:GetPartitions"
+      ],
+      "Resource": [
+        "arn:aws:glue:ap-southeast-2:562732751818:catalog",
+        "arn:aws:glue:ap-southeast-2:562732751818:database/aeriq_dev_gold",
+        "arn:aws:glue:ap-southeast-2:562732751818:table/aeriq_dev_gold/*"
+      ]
+    },
+    {
+      "Sid": "ReadGoldDataAndManifests",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": [
+        "arn:aws:s3:::aeriq-data-lake-562732751818/gold/*",
+        "arn:aws:s3:::aeriq-data-lake-562732751818/manifests/pipeline/*"
+      ]
+    },
+    {
+      "Sid": "ListRequiredDataPrefixes",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:aws:s3:::aeriq-data-lake-562732751818",
+      "Condition": {
+        "StringLike": {
+          "s3:prefix": [
+            "gold",
+            "gold/*",
+            "athena-results",
+            "athena-results/*",
+            "manifests/pipeline/*"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "DataBucketLocation",
+      "Effect": "Allow",
+      "Action": "s3:GetBucketLocation",
+      "Resource": "arn:aws:s3:::aeriq-data-lake-562732751818"
+    },
+    {
+      "Sid": "ManageAthenaResults",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:AbortMultipartUpload",
+        "s3:ListMultipartUploadParts"
+      ],
+      "Resource": "arn:aws:s3:::aeriq-data-lake-562732751818/athena-results/*"
+    },
+    {
+      "Sid": "PublishDashboardSnapshots",
+      "Effect": "Allow",
+      "Action": [
+        "s3:PutObject",
+        "s3:GetObject"
+      ],
+      "Resource": [
+        "arn:aws:s3:::aeriq-dashboard-562732751818/snapshots/latest/dashboard.json",
+        "arn:aws:s3:::aeriq-dashboard-562732751818/snapshots/history/*"
+      ]
+    },
+    {
+      "Sid": "CheckDashboardSnapshotExistence",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:aws:s3:::aeriq-dashboard-562732751818"
+    }
+  ]
+}
