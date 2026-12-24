@@ -1,0 +1,65 @@
+
+name: Backend CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend-quality:
+    name: Backend Quality Checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    env:
+      AWS_EC2_METADATA_DISABLED: "true"
+      AWS_DEFAULT_REGION: ap-southeast-2
+      AWS_ACCESS_KEY_ID: testing
+      AWS_SECRET_ACCESS_KEY: testing
+      AWS_SESSION_TOKEN: testing
+      AWS_ENDPOINT_URL: http://127.0.0.1:9
+      SPARK_LOCAL_IP: "127.0.0.1"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Java for PySpark
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - name: Install Python
+        run: uv python install 3.12
+
+      - name: Install locked dependencies
+        run: uv sync --locked --python 3.12
+
+      - name: Run Ruff linting
+        run: uv run --no-sync ruff check src tests
+
+      - name: Run isolated backend unit tests
+        run: uv run --no-sync python scripts/local/run_pytest.py tests/unit -v --tb=short
+
+      - name: Validate Lambda packaging
+        run: uv run --no-sync python scripts/local/package_lambdas.py --output "$RUNNER_TEMP/aeriq-build"
+
+      - name: Validate infrastructure offline
+        run: uv run --no-project --python 3.12 --with cfn-lint python scripts/local/validate_infrastructure.py
