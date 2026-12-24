@@ -1304,7 +1304,316 @@ redistribute third-party aviation data.
 
 ---
 
-## 26. Author
+## 27. Architecture Decisions and Scaling Strategy
+
+AERIQ was designed as a production-oriented, cost-conscious aviation data engineering platform. Its architectural decisions prioritize data integrity, operational reliability, security, reproducibility, maintainability, and controlled cloud expenditure over unnecessary infrastructure complexity.
+
+This section documents the reasoning behind the major architectural decisions, their trade-offs, and how the platform could evolve to support larger workloads.
+
+### 27.1 Manual Pipeline Execution Instead of Scheduled Ingestion
+
+**Decision:** Execute the data pipeline through an authenticated, administrator-only trigger rather than scheduled or continuous ingestion.
+
+**Rationale:**
+
+- Aviation data providers impose API quotas, rate limits, and usage restrictions.
+- Continuous ingestion would increase API consumption, storage requirements, and processing costs.
+- Manual execution provides explicit control over resource consumption.
+- Administrators can initiate ingestion according to analytical requirements and available provider quotas.
+- Public dashboard visitors can explore published data without triggering backend workloads.
+- Separating data consumption from pipeline execution reduces unnecessary infrastructure activity.
+
+**Trade-offs:**
+
+- Dashboard freshness depends on administrator-initiated executions.
+- The platform does not provide continuous, real-time aircraft tracking.
+- Data collection frequency is lower than that of a continuously operating aviation intelligence platform.
+
+**At scale:** Introduce Amazon EventBridge scheduling, quota-aware ingestion frequency, incremental processing, automated retry policies, adaptive scheduling, and operational budgets.
+
+### 27.2 Snapshot-Based Serving Instead of Live Analytical Queries
+
+**Decision:** Publish a validated, versioned analytical snapshot to Amazon S3 and serve it through the API layer rather than allowing frontend interactions to execute analytical queries directly.
+
+**Rationale:**
+
+- Decouples frontend traffic from analytical processing.
+- Prevents dashboard interactions from repeatedly executing Athena queries.
+- Provides consistent metrics across dashboard modules.
+- Reduces analytical query latency experienced by dashboard users.
+- Preserves the previous successful snapshot when a subsequent pipeline execution fails.
+- Enables historical snapshot retention and controlled recovery.
+- Provides a centralized publication boundary for data validation and provider-specific redistribution safeguards.
+- Allows multiple users to consume the same analytical results without repeating computational workloads.
+
+The publication process validates the analytical output before archiving the snapshot and conditionally updating the latest published version. This prevents incomplete, invalid, or outdated pipeline executions from replacing a newer successful publication.
+
+**Trade-offs:**
+
+- Published data is eventually consistent rather than continuously updated.
+- Snapshot size limits restrict the volume of detailed records available to consumers.
+- Large snapshots can increase network transfer and initial frontend loading requirements.
+- Historical snapshot retention requires appropriate storage lifecycle management.
+
+**At scale:** Introduce Amazon CloudFront caching, partitioned analytical datasets, endpoint-specific payloads, incremental publication, compressed responses, and dedicated analytical serving infrastructure where justified by query patterns.
+
+### 27.3 Why Amazon Athena Was Introduced Instead of AWS Glue ETL
+
+**Decision:** Use Amazon Athena as the primary transformation engine for the active Silver and Gold processing pipeline while retaining AWS Glue Data Catalog for metadata management.
+
+#### Original Architectural Approach
+
+AERIQ was initially designed to use AWS Glue and PySpark for distributed data transformations across the medallion architecture.
+
+However, as the project evolved, the analytical requirements, execution frequency, data volume, infrastructure complexity, and operational budget were reassessed. Amazon Athena was subsequently introduced as the primary analytical processing engine because it better aligned with the platform's current workload.
+
+This transition represents a deliberate architectural optimization rather than a technological limitation.
+
+#### Reasons for Selecting Amazon Athena
+
+| Decision factor | AWS Glue ETL | Amazon Athena |
+|---|---|---|
+| Processing model | Distributed Spark-based processing | Serverless SQL-based processing |
+| Pricing model | Allocated compute resources and execution duration | On-demand data scanned |
+| Infrastructure configuration | Worker types, DPU allocation and job configuration | Minimal processing infrastructure configuration |
+| Transformation language | Python and PySpark | SQL |
+| Workload suitability | Complex distributed transformations | SQL-based analytical transformations |
+| Operational overhead | Spark job configuration and tuning | Lower configuration overhead for SQL workloads |
+| Dimensional modelling | Supported through Spark transformations | Direct SQL-based dimensional modelling |
+| S3 integration | Spark-based dataset processing | Direct querying and CTAS transformations |
+| Metadata integration | AWS Glue Data Catalog | AWS Glue Data Catalog |
+| AERIQ implementation | Retained alternative processing approach | Active analytical processing engine |
+
+**1. Cost-conscious processing**
+
+AWS Glue ETL charges for allocated processing resources and execution duration, whereas Athena's on-demand SQL pricing is based on the volume of data scanned.
+
+Given AERIQ's manually triggered executions, current dataset sizes, and predominantly SQL-based transformations, Athena provides a pricing model better aligned with the project's operational requirements.
+
+Parquet storage, partitioning, column selection, and optimized analytical queries further reduce unnecessary data scanning.
+
+This does not imply that Athena is universally cheaper than AWS Glue. Actual processing costs depend on workload characteristics, query frequency, data volume, and transformation complexity.
+
+**2. Workload suitability**
+
+AERIQ's primary analytical transformations consist of:
+
+- Data cleansing and standardization.
+- Aircraft observation deduplication.
+- Airport and aircraft enrichment.
+- Route resolution.
+- Regional traffic aggregation.
+- Dimensional modelling.
+- Fact table generation.
+- Analytical validation and reconciliation.
+
+These operations can be expressed efficiently using SQL without requiring a dedicated distributed Spark processing environment.
+
+Introducing additional Spark-based infrastructure for workloads that can be handled effectively through SQL would increase operational complexity without necessarily providing proportional benefits.
+
+**3. Reduced operational complexity**
+
+Athena removes the need to configure and tune Spark workers, manage DPU allocations, configure executor resources, or maintain Glue ETL job environments for the active analytical workflow.
+
+This allows the project to focus on transformation correctness, data quality, orchestration, and publication reliability rather than processing infrastructure management.
+
+**4. Native integration with Amazon S3**
+
+Athena supports direct analytical queries against datasets stored in Amazon S3.
+
+AERIQ uses SQL-based transformations and Create Table As Select (CTAS) operations to generate optimized Parquet datasets across its Silver and Gold layers.
+
+This approach supports:
+
+- Columnar data storage.
+- Partition-aware processing.
+- Reduced unnecessary data scanning.
+- Separation of storage and computation.
+- Reproducible analytical transformations.
+- Integration with existing medallion architecture storage paths.
+
+**5. Maintainability and analytical transparency**
+
+SQL-based transformations provide a clear representation of business logic, dimensional relationships, aggregation rules, and data quality requirements.
+
+This improves:
+
+- Code readability.
+- Transformation maintainability.
+- Analytical reproducibility.
+- Data lineage interpretation.
+- Validation and reconciliation.
+- Technical review and debugging.
+
+**6. Compatibility with the existing AWS architecture**
+
+Athena integrates with the existing AERIQ infrastructure, including:
+
+- Amazon S3.
+- AWS Glue Data Catalog.
+- AWS Lambda.
+- AWS Step Functions.
+- AWS IAM.
+- Amazon CloudWatch.
+
+The transition therefore preserves the broader serverless architecture without requiring a complete pipeline redesign.
+
+#### Was AWS Glue Completely Removed?
+
+No. AWS Glue Data Catalog remains an essential component of AERIQ's metadata management architecture.
+
+The project retains AWS Glue and PySpark implementations as alternative processing approaches, while Athena handles the active Silver and Gold transformations within the deployed orchestration workflow.
+
+This creates a clear separation of responsibilities:
+
+| Component | Responsibility |
+|---|---|
+| Amazon S3 | Persistent data storage |
+| AWS Glue Data Catalog | Schema and metadata management |
+| Amazon Athena | SQL-based analytical processing |
+| AWS Lambda | Execution, coordination and validation logic |
+| AWS Step Functions | End-to-end workflow orchestration |
+
+This distinction separates metadata management from analytical computation, allowing each AWS service to serve its most appropriate purpose.
+
+#### Trade-offs and Current Limitations
+
+Athena is less suitable for complex procedural transformations, advanced distributed processing, iterative computational workloads, and workloads requiring extensive control over processing resources.
+
+Additionally, Athena workgroup configuration enforcement is currently disabled. Client-overridable workgroup settings should therefore not be represented as universally enforced cost safeguards.
+
+Any future change to workgroup enforcement should be validated against the existing analytical pipeline before deployment.
+
+#### When Would AWS Glue ETL Become Preferable?
+
+At larger scale, AWS Glue ETL could be introduced into the active processing workflow for:
+
+- Computationally intensive transformations.
+- Complex procedural data processing.
+- Large-scale distributed joins and aggregations.
+- Advanced data enrichment.
+- Machine learning feature engineering.
+- High-volume incremental processing.
+- Complex data format conversions.
+- Workloads where Spark-based processing becomes more cost-effective than repeated Athena queries.
+
+Amazon EMR Serverless could also be evaluated for workloads requiring greater control over distributed Spark processing.
+
+#### Final Engineering Decision
+
+The transition from AWS Glue ETL to Amazon Athena represents a deliberate architectural optimization. Athena was selected because it better fits AERIQ's current workload, execution frequency, analytical requirements, and operational budget.
+
+Future processing engine decisions should be based on workload benchmarking, performance analysis, data volume, transformation complexity, and measured cloud expenditure.
+
+**AERIQ prioritizes workload-appropriate technology selection over unnecessary architectural complexity.**
+
+### 27.4 DynamoDB-Based Distributed Execution Locking
+
+**Decision:** Use Amazon DynamoDB conditional operations to maintain an exclusive pipeline execution lock.
+
+AERIQ contains multiple independently executing serverless components that interact with shared analytical datasets, processing manifests, and published dashboard snapshots.
+
+Without execution coordination, concurrent pipeline runs could introduce race conditions, inconsistent analytical results, conflicting transformations, or publication conflicts.
+
+**Rationale:**
+
+- Prevents concurrent executions from modifying shared analytical resources.
+- Atomic conditional writes protect against race conditions.
+- Execution ownership prevents accidental lock release by another pipeline execution.
+- Provides persistent coordination across independent Lambda invocations and Step Functions executions.
+- Supports consistent lock-state verification.
+- Avoids introducing dedicated distributed coordination infrastructure.
+- Provides a lightweight, serverless coordination mechanism.
+
+The pipeline acquires its execution lock before processing begins and releases it through ownership-checked conditional operations following successful execution.
+
+Failure paths retain the lock for controlled recovery where necessary, preventing another execution from automatically proceeding against potentially inconsistent resources.
+
+**Trade-offs:**
+
+- A global execution lock limits pipeline-level concurrency.
+- Interrupted executions may require controlled lock recovery.
+- Automatic expiration without ownership and execution-state verification could permit unsafe concurrent processing.
+
+**At scale:** Introduce renewable execution leases, heartbeat monitoring, fencing tokens, automated stale-lock recovery, and dataset-level locking to support independent parallel workloads.
+
+### 27.5 Serverless Architecture Instead of Persistent Infrastructure
+
+**Decision:** Build the platform primarily using managed and serverless AWS services rather than continuously running servers or dedicated processing clusters.
+
+**Rationale:**
+
+- Eliminates the need to maintain persistent compute instances for intermittent workloads.
+- Reduces infrastructure administration requirements.
+- Supports demand-driven execution.
+- Integrates managed security, monitoring, and access-control mechanisms.
+- Allows individual pipeline components to scale independently within their service limits.
+- Aligns infrastructure consumption with the project's manually triggered execution model.
+
+**Trade-offs:**
+
+- Lambda execution duration, memory, and payload limits influence application design.
+- Service quotas and concurrency limits require explicit consideration.
+- Cold starts can introduce additional latency.
+- Increased dependence on AWS-specific managed services reduces infrastructure portability.
+
+**At scale:** Evaluate containerized workloads using Amazon ECS or AWS Fargate, dedicated distributed processing services, and alternative serving infrastructure for components that exceed serverless execution constraints.
+
+### 27.6 Architectural Evolution at Larger Scale
+
+The current architecture is designed to support controlled aviation data ingestion, validated analytical processing, and public dashboard consumption without unnecessary infrastructure expenditure.
+
+As data volume, execution frequency, analytical complexity, and user concurrency increase, the following architectural improvements could be evaluated:
+
+| Architecture component | Current implementation | Potential scaled implementation |
+|---|---|---|
+| Data ingestion | Administrator-triggered execution | Scheduled and event-driven ingestion |
+| Provider management | Quota-aware API requests | Adaptive ingestion and centralized quota allocation |
+| Message processing | Amazon SQS and AWS Lambda | Higher-throughput queues or Amazon Kinesis |
+| Data storage | Amazon S3 with Parquet datasets | Apache Iceberg and incremental table management |
+| Analytical processing | Amazon Athena SQL | AWS Glue Spark or Amazon EMR Serverless |
+| Transformation strategy | Batch analytical transformations | Incremental processing and change-aware transformations |
+| Metadata management | AWS Glue Data Catalog | Enhanced metadata governance and lineage |
+| Orchestration | AWS Step Functions | Parallel and independently coordinated workflows |
+| Concurrency control | Global DynamoDB execution lock | Dataset-level locking and renewable execution leases |
+| Data quality | Layer-specific validation gates | Centralized data quality monitoring and anomaly detection |
+| Publication | Validated JSON snapshots | Incremental and partitioned publication |
+| API serving | API Gateway and Lambda | Cached, partitioned and workload-specific analytical APIs |
+| Content delivery | Vercel frontend and AWS API | CDN-backed analytical delivery |
+| Authentication | Amazon Cognito with administrator access | Expanded role-based access control |
+| Monitoring | CloudWatch and SNS terminal-event notifications | Centralized observability, actionable alarms and SLOs |
+| Cost governance | Controlled execution and configured scan controls | Enforced query governance and automated cost controls |
+| CI/CD | GitHub Actions CI and controlled deployment | Automated infrastructure deployment with approval gates |
+| Disaster recovery | Historical snapshots and controlled recovery | Automated recovery procedures and tested recovery objectives |
+
+These improvements represent potential architectural evolution rather than features currently deployed within AERIQ.
+
+Their implementation should be driven by measurable requirements rather than introduced solely to increase the number of technologies used.
+
+### 27.7 Engineering Philosophy
+
+AERIQ intentionally avoids introducing technologies solely to increase architectural complexity. Every infrastructure component serves a defined operational, analytical, or security purpose.
+
+The project demonstrates several fundamental data engineering principles:
+
+- Separation of storage and computation.
+- Decoupled ingestion, processing, and consumption.
+- Idempotent processing and controlled execution.
+- Data quality validation before publication.
+- Distributed concurrency management.
+- Secure access and least-privilege permissions.
+- Cost-conscious infrastructure selection.
+- Reproducible analytical transformations.
+- Controlled failure recovery.
+- Workload-driven architectural evolution.
+
+The architecture is designed to evolve incrementally as data volume, ingestion frequency, user concurrency, and business requirements increase.
+
+Future infrastructure decisions should be driven by measurable performance bottlenecks, reliability requirements, provider licensing constraints, operational complexity, and cost-benefit analysis rather than premature optimization.
+
+**The objective is not to build the most complex data platform possible, but to build the simplest reliable platform that satisfies its requirements while maintaining a clear path to scale.**
+
+## 28. Author
 
 ### Yash Malviya
 
