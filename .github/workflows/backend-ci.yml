@@ -31,18 +31,18 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
 
       - name: Set up Java for PySpark
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6.3.0
         with:
           distribution: temurin
           java-version: "17"
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@v6
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
 
@@ -62,4 +62,4 @@ jobs:
         run: uv run --no-sync python scripts/local/package_lambdas.py --output "$RUNNER_TEMP/aeriq-build"
 
       - name: Validate infrastructure offline
-        run: uv run --no-project --python 3.12 --with cfn-lint python scripts/local/validate_infrastructure.py
+        run: uv run --no-project --python 3.12 --with cfn-lint==1.64.0 python scripts/local/validate_infrastructure.py
