@@ -24,6 +24,12 @@ From live aviation data ingestion to actionable analytical intelligence.
 
 ---
 
+<img width="1280" height="800" alt="Screenshot 2026-12-24 at 2 26 42 PM" src="https://github.com/user-attachments/assets/2d87cad6-2509-40ce-8c0d-62b8b55f7069" />
+<img width="1280" height="800" alt="Screenshot 2026-12-24 at 2 26 55 PM" src="https://github.com/user-attachments/assets/02ac9fe7-c694-4066-b814-a458a8460f86" />
+<img width="1280" height="800" alt="Screenshot 2026-12-24 at 2 27 09 PM" src="https://github.com/user-attachments/assets/0fd45917-39db-46df-838b-87228ac73fa0" />
+<img width="1280" height="800" alt="Screenshot 2026-12-24 at 2 27 22 PM" src="https://github.com/user-attachments/assets/497c5147-6c96-4674-98a3-f40c072997b6" />
+
+
 ## 01. Project Overview
 
 AERIQ is an end-to-end aviation intelligence platform designed to
