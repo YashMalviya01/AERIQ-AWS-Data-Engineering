@@ -43,6 +43,7 @@ logs/
 node_modules/
 dist/
 .vite/
+frontend/coverage/
 
 # System and IDE
 .DS_Store
@@ -50,3 +51,9 @@ dist/
 .idea/
 
 infrastructure/glue/dist/
+
+# Generated publication artifacts and local deployment metadata
+/snapshots/
+/dashboard/snapshots/
+/dashboard/dashboard.json
+.vercel/

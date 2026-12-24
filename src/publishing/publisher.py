@@ -16,6 +16,7 @@ from src.processing.runtime.deadline import (
 )
 from src.processing.runtime.manifest import ManifestManager
 from src.publishing.config import LATEST_KEY, SCHEMA_VERSION, PublisherConfig
+from src.publishing.policy import PublicationPolicy
 from src.publishing.queries import build_queries
 from src.publishing.validation import validate_snapshot
 
@@ -79,6 +80,16 @@ FLOAT_FIELDS = frozenset({
     "avg_total_air_temperature",
 })
 
+TIMESTAMP_FIELDS = frozenset({
+    "observed_at",
+    "earliest_observation",
+    "latest_observation",
+    "snapshot_at",
+    "first_observed_at",
+    "last_observed_at",
+    "traffic_hour",
+})
+
 
 def normalize_row(row: dict) -> dict:
     """Convert Athena values into JSON-compatible types."""
@@ -108,6 +119,25 @@ def normalize_row(row: dict) -> dict:
                 if math.isfinite(number)
                 else None
             )
+
+        elif key in TIMESTAMP_FIELDS:
+            text = str(value).strip()
+            if not text:
+                normalized[key] = None
+                continue
+
+            try:
+                timestamp = datetime.fromisoformat(
+                    text.replace(" ", "T")
+                )
+            except ValueError:
+                normalized[key] = None
+                continue
+
+            if timestamp.tzinfo is None:
+                timestamp = timestamp.replace(tzinfo=UTC)
+
+            normalized[key] = timestamp.isoformat()
 
         else:
             normalized[key] = value
@@ -182,10 +212,11 @@ class DashboardPublisher:
         if not re.fullmatch(r"[0-9a-f]{32}", run_id):
             raise ValueError("Invalid Gold processing run ID")
 
-        queries = build_queries(
-            self.config.database,
-            run_id,
-        )
+        policy = PublicationPolicy.from_env()
+        silver_run_id = metrics.get("silver_processing_run_id")
+        if validation.get("silver_processing_run_id") != silver_run_id or not isinstance(silver_run_id, str) or not re.fullmatch(r"[0-9a-f]{32}", silver_run_id):
+            raise ValueError("Gold/Silver provenance gate failed")
+        queries = build_queries(self.config.database, run_id, policy.permitted, silver_run_id, policy.airlabs_scopes)
 
         results = {}
         total_bytes_scanned = 0
@@ -225,10 +256,31 @@ class DashboardPublisher:
             ),
         })
 
-        table_counts = {
-            name: report["records"]
-            for name, report in metrics["tables"].items()
+        available = {
+            "positions": "adsb" in policy.permitted,
+            "trajectories": "adsb" in policy.permitted,
+            "aircraft": "adsb" in policy.permitted or "aircraft_enrichment" in policy.airlabs_scopes,
+            "airports": "ourairports" in policy.permitted,
+            "routes": "routes" in policy.airlabs_scopes and "ourairports" in policy.permitted,
         }
+        # SQL COUNT(empty restricted input) is not evidence of zero activity.
+        if not available["positions"]:
+            results["overview"][0] = {key: None for key in results["overview"][0]}
+        for key, eligible in {
+            "aircraft_directory_total": available["aircraft"],
+            "airport_catalog_total": available["airports"],
+            "route_total": "routes" in policy.airlabs_scopes,
+            "resolved_route_total": available["routes"],
+            "trajectory_point_total": available["trajectories"],
+            "aircraft_observation_total": available["positions"],
+            "monitored_regions": available["airports"],
+            **{f"published_{key}": available[source] for key, source in (
+                ("positions", "positions"), ("trajectory_points", "trajectories"),
+                ("routes", "routes"), ("airports", "airports"), ("aircraft_directory", "aircraft"),
+            )},
+        }.items():
+            if not eligible:
+                coverage[key] = None
 
         return {
             "schema_version": SCHEMA_VERSION,
@@ -296,10 +348,12 @@ class DashboardPublisher:
                     "tables_validated": validation[
                         "tables_validated"
                     ],
-                    "table_counts": table_counts,
-                    "route_resolution": validation.get(
-                        "route_resolution", {}
-                    ),
+                    # Private Gold counts combine providers and cannot be public totals.
+                    "table_counts": {},
+                    "route_resolution": {
+                        "route_total": coverage["route_total"],
+                        "resolved_route_total": coverage["resolved_route_total"],
+                    },
                     "publisher_queries": len(queries),
                     "publisher_bytes_scanned": total_bytes_scanned,
                 },
@@ -309,6 +363,18 @@ class DashboardPublisher:
                     "architecture": "medallion",
                     "dimensions": 7,
                     "facts": 8,
+                    "attribution": {
+                        "adsb_lol": "https://www.adsb.lol/docs/privacy-license",
+                        "adsb_lol_license": "ODbL 1.0",
+                        "ourairports": "https://ourairports.com/data/",
+                        "ourairports_license": "Public Domain",
+                    },
+                    "source_publication_policy": policy.metadata(),
+                    "availability": {
+                        key: "available" if eligible else "unavailable_public_permission_unconfirmed_or_prohibited"
+                        for key, eligible in available.items()
+                    },
+                    "public_scope": "Recomputed from permitted provider inputs only; private Gold table counts withheld.",
                 },
             },
         }
@@ -352,7 +418,9 @@ class DashboardPublisher:
 
         snapshot = self.build_snapshot(execution_id)
 
-        payload = validate_snapshot(snapshot)
+        if snapshot.get("execution_id") != execution_id:
+            raise ValueError("Snapshot execution identity mismatch")
+        payload = validate_snapshot(snapshot, require_public_policy=True)
         condition = self.latest_write_condition(snapshot)
 
         archive_key = (

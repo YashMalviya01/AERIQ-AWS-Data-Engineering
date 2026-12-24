@@ -1,0 +1,28 @@
+AERIQ Earth basemap asset
+
+Local file: blue-marble.jpg (2048 x 1024, unchanged JPEG copy)
+Title: The Blue Marble: land surface, ocean color and sea ice
+NASA catalog identifier: G57730
+Credit: NASA Goddard Space Flight Center. Reto Stöckli (land surface,
+shallow water and clouds); Robert Simmon (ocean color and compositing).
+Additional source credits are recorded on the source file page below.
+
+Downloaded 2026-12-23 from:
+https://upload.wikimedia.org/wikipedia/commons/c/cd/Land_ocean_ice_2048.jpg
+Source and attribution record:
+https://commons.wikimedia.org/wiki/File:Land_ocean_ice_2048.jpg
+
+Reuse license selected for this distributed copy: CC BY-SA 3.0 Unported
+https://creativecommons.org/licenses/by-sa/3.0/
+The Commons file record offers this license. Preserve credit, the source and
+license references, and indicate any later asset modifications. Distribute
+adaptations of the image under the applicable share-alike terms.
+
+Original NASA project reference:
+https://visibleearth.nasa.gov/view.php?id=57730
+NASA imagery guidance:
+https://www.nasa.gov/nasa-brand-center/images-and-media/
+
+The image is a historical reference basemap, not live Earth imagery or
+aviation observations. No endorsement by NASA is implied. AERIQ loads this
+local asset; no external texture server is contacted at runtime.

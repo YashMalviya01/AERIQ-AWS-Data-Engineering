@@ -17,6 +17,11 @@ Parameters:
   DashboardBucket:
     Type: String
 
+  PublicProviderPolicy:
+    Type: String
+    Default: '{}'
+    Description: Reviewed provider redistribution decisions with public evidence and review references; empty denies public source data.
+
 Resources:
 
   PublisherLogGroup:
@@ -51,7 +56,8 @@ Resources:
           ENVIRONMENT: !Ref Environment
           DATA_BUCKET: !Ref DataBucket
           DASHBOARD_BUCKET: !Ref DashboardBucket
-          PUBLICATION_ENABLED: 'false'
+          PUBLICATION_ENABLED: 'true'
+          PUBLICATION_PROVIDER_POLICY: !Ref PublicProviderPolicy
 
       Tags:
         Project: AERIQ

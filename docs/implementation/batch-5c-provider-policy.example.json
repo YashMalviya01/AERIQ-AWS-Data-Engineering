@@ -1,0 +1,17 @@
+{
+  "ourairports": {
+    "status": "permitted",
+    "evidence": "https://ourairports.com/data/ — Terms of use: Public Domain airport dataset",
+    "review_reference": "AERIQ Batch 5C provider review, 2026-12-23"
+  },
+  "adsb": {
+    "status": "unconfirmed",
+    "evidence": "https://www.adsb.lol/docs/open-data/api — ODbL 1.0; public compliance plan outstanding",
+    "review_reference": "Confirm notices, derivative database classification and ODbL access offer before publication"
+  },
+  "airlabs": {
+    "status": "unconfirmed",
+    "evidence": "Project owner confirms publication permission was obtained directly from AirLabs; permission wording and conditions were not supplied for scope review.",
+    "review_reference": "AERIQ Batch 6A AirLabs permission update: dashboard display intended; see docs/implementation/batch-6a-airlabs-permission.md"
+  }
+}

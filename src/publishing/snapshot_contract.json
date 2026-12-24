@@ -1,0 +1,1501 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$ref": "#/$defs/snapshot",
+  "$defs": {
+    "metrics": {
+      "type": "object",
+      "required": [
+        "aircraft_observed",
+        "airborne",
+        "grounded",
+        "unknown_status",
+        "avg_airborne_altitude_ft",
+        "avg_ground_speed_knots",
+        "earliest_observation",
+        "latest_observation"
+      ],
+      "properties": {
+        "aircraft_observed": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "airborne": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "grounded": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unknown_status": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "avg_airborne_altitude_ft": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "avg_ground_speed_knots": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "earliest_observation": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "latest_observation": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "coverage": {
+      "type": "object",
+      "required": [
+        "aircraft_directory_total",
+        "airport_catalog_total",
+        "route_total",
+        "resolved_route_total",
+        "trajectory_point_total",
+        "aircraft_observation_total",
+        "monitored_regions",
+        "published_positions",
+        "published_trajectory_points",
+        "published_routes",
+        "published_airports",
+        "published_aircraft_directory"
+      ],
+      "properties": {
+        "aircraft_directory_total": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "airport_catalog_total": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "route_total": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "resolved_route_total": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "trajectory_point_total": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "aircraft_observation_total": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "monitored_regions": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "published_positions": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "published_trajectory_points": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "published_routes": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "published_airports": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "published_aircraft_directory": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "position": {
+      "type": "object",
+      "required": [
+        "icao24",
+        "callsign",
+        "registration",
+        "aircraft_type",
+        "region_id",
+        "observed_at",
+        "latitude",
+        "longitude",
+        "altitude_ft",
+        "on_ground",
+        "ground_speed_knots",
+        "track_degrees",
+        "vertical_rate_fpm",
+        "emergency"
+      ],
+      "properties": {
+        "icao24": {
+          "type": "string"
+        },
+        "callsign": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "registration": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "aircraft_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "region_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "observed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "latitude": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "longitude": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        "altitude_ft": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "on_ground": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "ground_speed_knots": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "track_degrees": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "vertical_rate_fpm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "emergency": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "trajectory": {
+      "type": "object",
+      "required": [
+        "icao24",
+        "observed_at",
+        "latitude",
+        "longitude",
+        "altitude_ft"
+      ],
+      "properties": {
+        "icao24": {
+          "type": "string"
+        },
+        "observed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "latitude": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "longitude": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        "altitude_ft": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "route": {
+      "type": "object",
+      "required": [
+        "departure_code",
+        "arrival_code",
+        "code_system",
+        "departure_airport_name",
+        "arrival_airport_name",
+        "departure_latitude",
+        "departure_longitude",
+        "arrival_latitude",
+        "arrival_longitude",
+        "sampled_flight_observations",
+        "unique_aircraft"
+      ],
+      "properties": {
+        "departure_code": {
+          "type": "string"
+        },
+        "arrival_code": {
+          "type": "string"
+        },
+        "code_system": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "departure_airport_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "arrival_airport_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "departure_latitude": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "departure_longitude": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        "arrival_latitude": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "arrival_longitude": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        "sampled_flight_observations": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unique_aircraft": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "airport": {
+      "type": "object",
+      "required": [
+        "airport_id",
+        "airport_name",
+        "airport_type",
+        "iata_code",
+        "icao_code",
+        "country_code",
+        "continent",
+        "municipality",
+        "latitude",
+        "longitude",
+        "elevation_ft"
+      ],
+      "properties": {
+        "airport_id": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "airport_name": {
+          "type": "string"
+        },
+        "airport_type": {
+          "type": "string"
+        },
+        "iata_code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "icao_code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "country_code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "continent": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "municipality": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "latitude": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "longitude": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        "elevation_ft": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "aircraft": {
+      "type": "object",
+      "required": [
+        "icao24",
+        "registration",
+        "aircraft_type",
+        "first_observed_at",
+        "last_observed_at",
+        "source_observations",
+        "provider_count"
+      ],
+      "properties": {
+        "icao24": {
+          "type": "string"
+        },
+        "registration": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "aircraft_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "first_observed_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "last_observed_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_observations": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "provider_count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "type_count": {
+      "type": "object",
+      "required": [
+        "aircraft_type",
+        "aircraft_count"
+      ],
+      "properties": {
+        "aircraft_type": {
+          "type": "string"
+        },
+        "aircraft_count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "type_catalog": {
+      "type": "object",
+      "required": [
+        "aircraft_type",
+        "type_category"
+      ],
+      "properties": {
+        "aircraft_type": {
+          "type": "string"
+        },
+        "type_category": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "network": {
+      "type": "object",
+      "required": [
+        "snapshot_at",
+        "aircraft_count",
+        "beast_count",
+        "mlat_count",
+        "provider"
+      ],
+      "properties": {
+        "snapshot_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "aircraft_count": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "beast_count": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "mlat_count": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "provider": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "region": {
+      "type": "object",
+      "required": [
+        "region_id",
+        "region_name",
+        "city",
+        "country_code",
+        "continent",
+        "center_latitude",
+        "center_longitude",
+        "is_monitored"
+      ],
+      "properties": {
+        "region_id": {
+          "type": "string"
+        },
+        "region_name": {
+          "type": "string"
+        },
+        "city": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "country_code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "continent": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "center_latitude": {
+          "minimum": -90,
+          "maximum": 90,
+          "type": "number"
+        },
+        "center_longitude": {
+          "minimum": -180,
+          "maximum": 180,
+          "type": "number"
+        },
+        "is_monitored": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "regional": {
+      "type": "object",
+      "required": [
+        "region_id",
+        "snapshot_at",
+        "total_observations",
+        "unique_aircraft",
+        "aircraft_observations",
+        "airborne_observations",
+        "ground_aircraft_observations",
+        "ground_vehicle_observations",
+        "ground_obstacle_observations",
+        "unknown_entity_observations",
+        "avg_airborne_altitude_ft",
+        "avg_ground_speed_knots"
+      ],
+      "properties": {
+        "region_id": {
+          "type": "string"
+        },
+        "snapshot_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "total_observations": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unique_aircraft": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "aircraft_observations": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "airborne_observations": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ground_aircraft_observations": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ground_vehicle_observations": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ground_obstacle_observations": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unknown_entity_observations": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "avg_airborne_altitude_ft": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "avg_ground_speed_knots": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "daily": {
+      "type": "object",
+      "required": [
+        "traffic_date",
+        "region_id",
+        "snapshots_collected",
+        "total_observations",
+        "aircraft_observations",
+        "unique_aircraft_observed",
+        "airborne_observations",
+        "ground_aircraft_observations"
+      ],
+      "properties": {
+        "traffic_date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "region_id": {
+          "type": "string"
+        },
+        "snapshots_collected": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_observations": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "aircraft_observations": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unique_aircraft_observed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "airborne_observations": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ground_aircraft_observations": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "hourly": {
+      "type": "object",
+      "required": [
+        "traffic_hour",
+        "region_id",
+        "aircraft_observations",
+        "unique_aircraft"
+      ],
+      "properties": {
+        "traffic_hour": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "region_id": {
+          "type": "string"
+        },
+        "aircraft_observations": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unique_aircraft": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "altitude": {
+      "type": "object",
+      "required": [
+        "altitude_band",
+        "observation_count"
+      ],
+      "properties": {
+        "altitude_band": {
+          "type": "string"
+        },
+        "observation_count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "speed": {
+      "type": "object",
+      "required": [
+        "speed_band",
+        "observation_count"
+      ],
+      "properties": {
+        "speed_band": {
+          "type": "string"
+        },
+        "observation_count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "atmosphere": {
+      "type": "object",
+      "required": [
+        "region_id",
+        "observation_count",
+        "avg_wind_speed_knots",
+        "avg_outside_air_temperature",
+        "avg_total_air_temperature"
+      ],
+      "properties": {
+        "region_id": {
+          "type": "string"
+        },
+        "observation_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "avg_wind_speed_knots": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "avg_outside_air_temperature": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "avg_total_air_temperature": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "vertical": {
+      "type": "object",
+      "required": [
+        "movement",
+        "aircraft_count"
+      ],
+      "properties": {
+        "movement": {
+          "enum": [
+            "ground",
+            "unknown",
+            "climbing",
+            "descending",
+            "level"
+          ]
+        },
+        "aircraft_count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "pipeline": {
+      "type": "object",
+      "required": [
+        "execution_id",
+        "status_at_publication",
+        "stage_at_publication",
+        "started_at",
+        "gold_status",
+        "checks_passed",
+        "checks_failed",
+        "tables_validated",
+        "table_counts",
+        "route_resolution",
+        "publisher_queries",
+        "publisher_bytes_scanned"
+      ],
+      "properties": {
+        "execution_id": {
+          "type": "string"
+        },
+        "status_at_publication": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stage_at_publication": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "started_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "gold_status": {
+          "type": "string"
+        },
+        "checks_passed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "checks_failed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tables_validated": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "table_counts": {
+          "type": "object",
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "route_resolution": {
+          "type": "object",
+          "additionalProperties": {
+            "type": [
+              "string",
+              "number",
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        "publisher_queries": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "publisher_bytes_scanned": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "documentation": {
+      "type": "object",
+      "required": [
+        "project",
+        "processing_engine",
+        "architecture",
+        "dimensions",
+        "facts"
+      ],
+      "properties": {
+        "project": {
+          "const": "AERIQ"
+        },
+        "processing_engine": {
+          "const": "Athena Engine 3"
+        },
+        "architecture": {
+          "const": "medallion"
+        },
+        "dimensions": {
+          "const": 7
+        },
+        "facts": {
+          "const": 8
+        },
+        "attribution": {
+          "type": "object"
+        },
+        "source_publication_policy": {
+          "type": "object"
+        },
+        "availability": {
+          "type": "object"
+        },
+        "public_scope": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "overview": {
+      "type": "object",
+      "required": [
+        "metrics",
+        "coverage",
+        "network"
+      ],
+      "properties": {
+        "metrics": {
+          "$ref": "#/$defs/metrics"
+        },
+        "coverage": {
+          "$ref": "#/$defs/coverage"
+        },
+        "network": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/network"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "radar": {
+      "type": "object",
+      "required": [
+        "positions",
+        "trajectories",
+        "routes",
+        "airports",
+        "position_scope",
+        "trajectory_scope",
+        "route_scope"
+      ],
+      "properties": {
+        "positions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/position"
+          }
+        },
+        "trajectories": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/trajectory"
+          }
+        },
+        "routes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/route"
+          }
+        },
+        "airports": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/airport"
+          }
+        },
+        "position_scope": {
+          "const": "latest_observed"
+        },
+        "trajectory_scope": {
+          "const": "historical_sample"
+        },
+        "route_scope": {
+          "const": "airport_connections"
+        }
+      },
+      "additionalProperties": false
+    },
+    "aircraft_section": {
+      "type": "object",
+      "required": [
+        "directory",
+        "types",
+        "type_catalog"
+      ],
+      "properties": {
+        "directory": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/aircraft"
+          }
+        },
+        "types": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/type_count"
+          }
+        },
+        "type_catalog": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/type_catalog"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "traffic": {
+      "type": "object",
+      "required": [
+        "regional",
+        "daily",
+        "hourly"
+      ],
+      "properties": {
+        "regional": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/regional"
+          }
+        },
+        "daily": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/daily"
+          }
+        },
+        "hourly": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/hourly"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "regions": {
+      "type": "object",
+      "required": [
+        "directory"
+      ],
+      "properties": {
+        "directory": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/region"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "operations": {
+      "type": "object",
+      "required": [
+        "altitude_distribution",
+        "speed_distribution",
+        "atmospheric_conditions",
+        "vertical_movement",
+        "vertical_rate_threshold_fpm"
+      ],
+      "properties": {
+        "altitude_distribution": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/altitude"
+          }
+        },
+        "speed_distribution": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/speed"
+          }
+        },
+        "atmospheric_conditions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/atmosphere"
+          }
+        },
+        "vertical_movement": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/vertical"
+          }
+        },
+        "vertical_rate_threshold_fpm": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": false
+    },
+    "data": {
+      "type": "object",
+      "required": [
+        "overview",
+        "radar",
+        "aircraft",
+        "traffic",
+        "regions",
+        "operations",
+        "pipeline",
+        "documentation"
+      ],
+      "properties": {
+        "overview": {
+          "$ref": "#/$defs/overview"
+        },
+        "radar": {
+          "$ref": "#/$defs/radar"
+        },
+        "aircraft": {
+          "$ref": "#/$defs/aircraft_section"
+        },
+        "traffic": {
+          "$ref": "#/$defs/traffic"
+        },
+        "regions": {
+          "$ref": "#/$defs/regions"
+        },
+        "operations": {
+          "$ref": "#/$defs/operations"
+        },
+        "pipeline": {
+          "$ref": "#/$defs/pipeline"
+        },
+        "documentation": {
+          "$ref": "#/$defs/documentation"
+        }
+      },
+      "additionalProperties": false
+    },
+    "snapshot": {
+      "type": "object",
+      "required": [
+        "schema_version",
+        "execution_id",
+        "gold_processing_run_id",
+        "generated_at",
+        "measurement_scope",
+        "data"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "1.0"
+        },
+        "execution_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,80}$"
+        },
+        "gold_processing_run_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}$"
+        },
+        "generated_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "measurement_scope": {
+          "const": "sampled_regional_traffic"
+        },
+        "data": {
+          "$ref": "#/$defs/data"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

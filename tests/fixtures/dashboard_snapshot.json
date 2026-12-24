@@ -1,0 +1,133 @@
+{
+  "schema_version": "1.0",
+  "execution_id": "aeriq-api-20261221-100000-ab12cd34",
+  "gold_processing_run_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "generated_at": "2026-12-21T10:00:00+00:00",
+  "measurement_scope": "sampled_regional_traffic",
+  "data": {
+    "overview": {
+      "metrics": {
+        "aircraft_observed": 1,
+        "airborne": 0,
+        "grounded": 0,
+        "unknown_status": 1,
+        "avg_airborne_altitude_ft": null,
+        "avg_ground_speed_knots": null,
+        "earliest_observation": "2026-12-21T09:59:00+00:00",
+        "latest_observation": "2026-12-21T09:59:00+00:00"
+      },
+      "coverage": {
+        "aircraft_directory_total": 1,
+        "airport_catalog_total": 1,
+        "route_total": null,
+        "resolved_route_total": null,
+        "trajectory_point_total": 0,
+        "aircraft_observation_total": 1,
+        "monitored_regions": 1,
+        "published_positions": 1,
+        "published_trajectory_points": 0,
+        "published_routes": null,
+        "published_airports": 1,
+        "published_aircraft_directory": 1
+      },
+      "network": []
+    },
+    "radar": {
+      "positions": [
+        {
+          "icao24": "001234",
+          "callsign": null,
+          "registration": null,
+          "aircraft_type": null,
+          "region_id": "region-a",
+          "observed_at": "2026-12-21T09:59:00+00:00",
+          "latitude": 0,
+          "longitude": 0,
+          "altitude_ft": null,
+          "on_ground": null,
+          "ground_speed_knots": null,
+          "track_degrees": null,
+          "vertical_rate_fpm": null,
+          "emergency": null
+        }
+      ],
+      "trajectories": [],
+      "routes": [],
+      "airports": [],
+      "position_scope": "latest_observed",
+      "trajectory_scope": "historical_sample",
+      "route_scope": "airport_connections"
+    },
+    "aircraft": {
+      "directory": [],
+      "types": [],
+      "type_catalog": []
+    },
+    "traffic": {
+      "regional": [],
+      "daily": [],
+      "hourly": []
+    },
+    "regions": {
+      "directory": []
+    },
+    "operations": {
+      "altitude_distribution": [],
+      "speed_distribution": [],
+      "atmospheric_conditions": [],
+      "vertical_movement": [],
+      "vertical_rate_threshold_fpm": 300
+    },
+    "pipeline": {
+      "execution_id": "aeriq-api-20261221-100000-ab12cd34",
+      "status_at_publication": "SUCCEEDED",
+      "stage_at_publication": "PUBLISHING",
+      "started_at": "2026-12-21T09:00:00+00:00",
+      "gold_status": "SUCCESS",
+      "checks_passed": 10,
+      "checks_failed": 0,
+      "tables_validated": 15,
+      "table_counts": {},
+      "route_resolution": {},
+      "publisher_queries": 18,
+      "publisher_bytes_scanned": 1024
+    },
+    "documentation": {
+      "project": "AERIQ",
+      "processing_engine": "Athena Engine 3",
+      "architecture": "medallion",
+      "dimensions": 7,
+      "facts": 8,
+      "source_publication_policy": {
+        "adsb": {
+          "integration": "implemented",
+          "storage_permission": "not_observed_by_publisher",
+          "redistribution": "permitted",
+          "evidence": "test-only permission evidence",
+          "review_reference": "test-only review"
+        },
+        "airlabs": {
+          "integration": "implemented",
+          "storage_permission": "not_observed_by_publisher",
+          "redistribution": "unconfirmed",
+          "evidence": null,
+          "review_reference": null
+        },
+        "ourairports": {
+          "integration": "implemented",
+          "storage_permission": "not_observed_by_publisher",
+          "redistribution": "permitted",
+          "evidence": "test-only permission evidence",
+          "review_reference": "test-only review"
+        }
+      },
+      "availability": {
+        "positions": "available",
+        "trajectories": "available",
+        "aircraft": "available",
+        "airports": "available",
+        "routes": "unavailable_public_permission_unconfirmed_or_prohibited"
+      }
+    }
+  }
+}

@@ -50,7 +50,7 @@ def lambda_handler(event, context):
 
         if event.get("validate_only") is True:
             snapshot = publisher.build_snapshot(execution_id)
-            payload = validate_snapshot(snapshot)
+            payload = validate_snapshot(snapshot, require_public_policy=True)
 
             return {
                 "status": "VALIDATED",

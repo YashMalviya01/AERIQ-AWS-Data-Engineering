@@ -38,16 +38,8 @@ def service(config):
 
 @pytest.fixture
 def snapshot():
-    return {
-        "schema_version": "1.0",
-        "execution_id": "test-execution",
-        "generated_at": "2026-12-20T12:00:00Z",
-        "data": {
-            "overview": {
-                "total_aircraft": 1500,
-            }
-        },
-    }
+    from pathlib import Path
+    return json.loads((Path(__file__).resolve().parents[1] / "fixtures/dashboard_snapshot.json").read_text())
 
 
 def mock_snapshot(service, payload):
@@ -187,7 +179,8 @@ class TestSnapshotValidation:
 
         mock_snapshot(service, snapshot)
 
-        assert service.get_dashboard()["data"] == {}
+        with pytest.raises(InvalidDashboardError):
+            service.get_dashboard()
 
 
 class TestSnapshotSize:

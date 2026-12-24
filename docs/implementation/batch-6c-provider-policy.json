@@ -1,0 +1,21 @@
+{
+  "adsb": {
+    "status": "permitted",
+    "evidence": "https://www.adsb.lol/docs/open-data/api — ODbL 1.0: https://opendatacommons.org/licenses/odbl/1-0/ . ADSB-derived published collection is supplied in machine-readable form through the dashboard API.",
+    "review_reference": "AERIQ Batch 6C, 2026-12-23: previously reviewed ODbL evidence; source/license notices preserved for snapshot analytics"
+  },
+  "ourairports": {
+    "status": "permitted",
+    "evidence": "https://ourairports.com/data/ — Terms of use: Public Domain airport reference data",
+    "review_reference": "AERIQ previously collected provider evidence, reused in Batch 6C"
+  },
+  "airlabs": {
+    "status": "permitted",
+    "evidence": "Owner reviewed AirLabs documentation and confirms intended AERIQ snapshot publication is permitted. Owner attestation; no separate permission email or independent written grant claimed. https://airlabs.co/docs/",
+    "review_reference": "AERIQ Batch 6C owner confirmation, 2026-12-23: intended portfolio/recruiter snapshot analytics and existing dashboard API delivery, including its limited aircraft catalog enrichment; not raw provider database resale or a new storage grant",
+    "scopes": {
+      "routes": "permitted",
+      "aircraft_enrichment": "permitted"
+    }
+  }
+}

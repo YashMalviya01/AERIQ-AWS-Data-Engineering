@@ -1,0 +1,148 @@
+{
+  "entry": "/assets/index-zxHG3Gdq.js",
+  "entryJS": {
+    "file": "assets/index-zxHG3Gdq.js",
+    "raw": 542684,
+    "gzip": 168984,
+    "brotli": 146527
+  },
+  "allJS": {
+    "raw": 3380199,
+    "gzip": 973797,
+    "brotli": 798503
+  },
+  "files": [
+    {
+      "file": "assets/AircraftExplorerPage-2M4_K3I_.js",
+      "raw": 12082,
+      "gzip": 3735,
+      "brotli": 3274
+    },
+    {
+      "file": "assets/AnalyticalDashboardPage-B-mq6AXg.js",
+      "raw": 95369,
+      "gzip": 25788,
+      "brotli": 22701
+    },
+    {
+      "file": "assets/Card-CTkUDtoG.js",
+      "raw": 160,
+      "gzip": 151,
+      "brotli": 137
+    },
+    {
+      "file": "assets/DataTable-DlYCBkFV.js",
+      "raw": 380244,
+      "gzip": 103272,
+      "brotli": 86983
+    },
+    {
+      "file": "assets/FlightManualPage-Be3-jyww.js",
+      "raw": 21895,
+      "gzip": 6938,
+      "brotli": 5722
+    },
+    {
+      "file": "assets/FlightRadarPage-B_xNw-b4.js",
+      "raw": 21225,
+      "gzip": 7545,
+      "brotli": 6740
+    },
+    {
+      "file": "assets/GlobeRadar-DxpCd1QD.js",
+      "raw": 2166630,
+      "gzip": 608845,
+      "brotli": 483171
+    },
+    {
+      "file": "assets/KPICard-QdoVF-vd.js",
+      "raw": 4601,
+      "gzip": 1969,
+      "brotli": 1838
+    },
+    {
+      "file": "assets/PipelineArchitecture-8raGSCrq.js",
+      "raw": 14434,
+      "gzip": 4862,
+      "brotli": 4070
+    },
+    {
+      "file": "assets/PipelineMonitoringPage-C0_J-Wvi.js",
+      "raw": 9091,
+      "gzip": 3285,
+      "brotli": 2821
+    },
+    {
+      "file": "assets/SearchInput-SjItXcqQ.js",
+      "raw": 3489,
+      "gzip": 1415,
+      "brotli": 1287
+    },
+    {
+      "file": "assets/SectionHeader-DjC7iqaD.js",
+      "raw": 786,
+      "gzip": 487,
+      "brotli": 425
+    },
+    {
+      "file": "assets/Select-DLdGofQ4.js",
+      "raw": 449,
+      "gzip": 293,
+      "brotli": 247
+    },
+    {
+      "file": "assets/clock-3-zzyARLvF.js",
+      "raw": 198,
+      "gzip": 185,
+      "brotli": 188
+    },
+    {
+      "file": "assets/d3-scale-gSCaiblu.js",
+      "raw": 51928,
+      "gzip": 17691,
+      "brotli": 15690
+    },
+    {
+      "file": "assets/drag-measure-CtnFPaxY.js",
+      "raw": 14830,
+      "gzip": 5211,
+      "brotli": 4748
+    },
+    {
+      "file": "assets/index-ds1Ss73S.css",
+      "raw": 72360,
+      "gzip": 14383,
+      "brotli": 12658
+    },
+    {
+      "file": "assets/index-zxHG3Gdq.js",
+      "raw": 542684,
+      "gzip": 168984,
+      "brotli": 146527
+    },
+    {
+      "file": "assets/layout-fetched-6tqxONeF.js",
+      "raw": 36752,
+      "gzip": 11539,
+      "brotli": 10544
+    },
+    {
+      "file": "assets/measure-DVTU29Ov.js",
+      "raw": 2835,
+      "gzip": 1276,
+      "brotli": 1123
+    },
+    {
+      "file": "assets/useVisibleAnimation-DnAtU5k-.js",
+      "raw": 517,
+      "gzip": 326,
+      "brotli": 267
+    },
+    {
+      "file": "earth/blue-marble.jpg",
+      "raw": 266599,
+      "gzip": 257389,
+      "brotli": 254678
+    }
+  ]
+}

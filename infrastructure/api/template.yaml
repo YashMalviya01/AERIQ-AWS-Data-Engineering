@@ -28,6 +28,10 @@ Parameters:
     Type: String
     Default: http://localhost:5173
 
+  FrontendLoopbackOrigin:
+    Type: String
+    Default: http://127.0.0.1:5173
+
   AdminGroup:
     Type: String
     Default: aeriq-admins
@@ -57,6 +61,7 @@ Resources:
       CorsConfiguration:
         AllowOrigins:
           - !Ref FrontendOrigin
+          - !Ref FrontendLoopbackOrigin
         AllowMethods:
           - GET
           - POST

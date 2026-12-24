@@ -15,48 +15,8 @@ from src.publishing.validation import validate_snapshot
 
 @pytest.fixture
 def snapshot():
-    return {
-        "schema_version": "1.0",
-        "execution_id": "test-execution",
-        "generated_at": "2026-12-21T10:00:00+00:00",
-        "data": {
-            "overview": {
-                "metrics": {
-                    "aircraft_observed": 2,
-                    "airborne": 1,
-                    "grounded": 1,
-                    "unknown_status": 0,
-                },
-            },
-            "radar": {
-                "positions": [
-                    {
-                        "icao24": "001234",
-                        "latitude": 22.5,
-                        "longitude": 75.5,
-                    },
-                    {
-                        "icao24": "001235",
-                        "latitude": 51.5,
-                        "longitude": -0.1,
-                    },
-                ],
-                "trajectories": [],
-                "routes": [],
-                "airports": [],
-            },
-            "aircraft": {},
-            "traffic": {},
-            "regions": {},
-            "operations": {},
-            "pipeline": {
-                "started_at": "2026-12-21T09:00:00+00:00",
-                "publisher_queries": 18,
-                "publisher_bytes_scanned": 1024,
-            },
-            "documentation": {},
-        },
-    }
+    from pathlib import Path
+    return json.loads((Path(__file__).resolve().parents[1] / "fixtures/dashboard_snapshot.json").read_text())
 
 
 @pytest.fixture
@@ -108,9 +68,22 @@ def test_invalid_boolean():
         normalize_row({"on_ground": "invalid"})
 
 
+def test_timestamp_normalization():
+    assert normalize_row({
+        "observed_at": "2026-12-21 17:23:47.500",
+    })["observed_at"] == "2026-12-21T17:23:47.500000+00:00"
+
+
 def test_query_count():
     queries = build_queries("aeriq_dev_gold", "a" * 32)
     assert len(queries) == 18
+
+
+def test_airlabs_routes_are_excluded_from_publication_queries():
+    queries = build_queries("aeriq_dev_gold", "a" * 32)
+
+    assert "WHERE FALSE" in queries["routes"]
+    assert "WHERE has_resolved_airports" in queries["routes"]
 
 
 def test_queries_pin_gold_run():
@@ -186,7 +159,7 @@ def test_aircraft_count_reconciliation(snapshot):
 
 def test_duplicate_aircraft(snapshot):
     positions = snapshot["data"]["radar"]["positions"]
-    positions[1]["icao24"] = positions[0]["icao24"]
+    positions.append(deepcopy(positions[0]))
 
     with pytest.raises(ValueError, match="Duplicate"):
         validate_snapshot(snapshot)
@@ -209,12 +182,12 @@ def test_invalid_longitude(snapshot):
 def test_empty_positions(snapshot):
     snapshot["data"]["radar"]["positions"] = []
 
-    with pytest.raises(ValueError, match="No aircraft positions"):
-        validate_snapshot(snapshot)
+    # Empty permitted samples are valid; unavailable is represented separately.
+    validate_snapshot(snapshot)
 
 
 def test_snapshot_size_limit(snapshot):
-    snapshot["data"]["documentation"]["large"] = "x" * (5 * 1024**2)
+    snapshot["data"]["documentation"]["public_scope"] = "x" * (5 * 1024**2)
 
     with pytest.raises(ValueError, match="size limit"):
         validate_snapshot(snapshot)
@@ -226,7 +199,7 @@ def test_successful_publication(publisher, snapshot):
         "build_snapshot",
         return_value=snapshot,
     ):
-        result = publisher.publish("test-execution")
+        result = publisher.publish(snapshot["execution_id"])
 
     assert result["status"] == "SUCCESS"
     assert publisher.s3.put_object.call_count == 2
@@ -234,7 +207,7 @@ def test_successful_publication(publisher, snapshot):
     calls = publisher.s3.put_object.call_args_list
 
     assert calls[0].kwargs["Key"] == (
-        "snapshots/history/execution_id=test-execution/dashboard.json"
+        f"snapshots/history/execution_id={snapshot['execution_id']}/dashboard.json"
     )
 
     assert calls[1].kwargs["Key"] == (
@@ -258,7 +231,7 @@ def test_invalid_snapshot_prevents_publication(publisher, snapshot):
         ),
         pytest.raises(ValueError, match="schema version"),
     ):
-        publisher.publish("test-execution")
+        publisher.publish(snapshot["execution_id"])
 
     publisher.s3.put_object.assert_not_called()
 
@@ -276,12 +249,12 @@ def test_archive_failure_prevents_latest(publisher, snapshot):
         ),
         pytest.raises(RuntimeError, match="Archive write failed"),
     ):
-        publisher.publish("test-execution")
+        publisher.publish(snapshot["execution_id"])
 
     assert publisher.s3.put_object.call_count == 1
 
 
-def test_query_failure_prevents_publication(publisher):
+def test_query_failure_prevents_publication(publisher, snapshot):
     with (
         patch.object(
             publisher,
@@ -290,7 +263,7 @@ def test_query_failure_prevents_publication(publisher):
         ),
         pytest.raises(RuntimeError, match="Athena failed"),
     ):
-        publisher.publish("test-execution")
+        publisher.publish(snapshot["execution_id"])
 
     publisher.s3.put_object.assert_not_called()
 
@@ -320,11 +293,11 @@ def test_failed_gold_gate(publisher):
     publisher.s3.put_object.assert_not_called()
 
 
-def test_publication_disabled(publisher, monkeypatch):
+def test_publication_disabled(publisher, monkeypatch, snapshot):
     monkeypatch.setenv("PUBLICATION_ENABLED", "false")
 
     with pytest.raises(PermissionError, match="disabled"):
-        publisher.publish("test-execution")
+        publisher.publish(snapshot["execution_id"])
 
     publisher.executor.query.assert_not_called()
     publisher.s3.put_object.assert_not_called()
@@ -367,7 +340,7 @@ def test_stale_snapshot_rejected(publisher, snapshot):
         ),
         pytest.raises(ValueError, match="Stale dashboard"),
     ):
-        publisher.publish("test-execution")
+        publisher.publish(snapshot["execution_id"])
 
     publisher.s3.put_object.assert_not_called()
 
@@ -405,7 +378,7 @@ def test_concurrent_publication_conflict(publisher, snapshot):
         ),
         pytest.raises(ClientError, match="PreconditionFailed"),
     ):
-        publisher.publish("test-execution")
+        publisher.publish(snapshot["execution_id"])
 
     assert publisher.s3.put_object.call_count == 2
 

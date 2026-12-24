@@ -58,7 +58,7 @@ def test_publication_requires_success(states):
 
     assert {
         "Variable": "$.publication.result.status",
-        "StringEquals": "VALIDATED",
+        "StringEquals": "SUCCESS",
     } in choice["And"]
 
     assert choice["Next"] == "RecordSuccess"
@@ -88,7 +88,7 @@ def test_unsuccessful_publication_rejected(states):
 def test_publication_metrics_recorded(states):
     payload = states["RecordSuccess"]["Parameters"]["Payload"]
 
-    assert payload["stage"] == "dashboard_validated"
+    assert payload["stage"] == "dashboard_published"
 
     assert (
         payload["details"]["publication.$"]
@@ -131,7 +131,7 @@ def test_expected_state_count(states):
     assert len(states) == 31
 
 
-def test_private_validation_mode(states):
+def test_actual_publication_mode(states):
     payload = states["PublishDashboard"]["Parameters"]["Payload"]
 
-    assert payload["validate_only"] is True
+    assert payload["validate_only"] is False

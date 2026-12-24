@@ -391,7 +391,7 @@
         "FunctionName": "${PublisherFunctionArn}",
         "Payload": {
           "execution_id.$": "$.identity.execution_id",
-          "validate_only": true
+          "validate_only": false
         }
       },
       "TimeoutSeconds": 330,
@@ -421,7 +421,7 @@
             },
             {
               "Variable": "$.publication.result.status",
-              "StringEquals": "VALIDATED"
+              "StringEquals": "SUCCESS"
             },
             {
               "Variable": "$.publication.result.execution_id",
@@ -441,7 +441,7 @@
       "Type": "Pass",
       "Result": {
         "Error": "DashboardPublicationFailed",
-        "Cause": "Publisher did not confirm successful snapshot validation"
+        "Cause": "Publisher did not confirm successful snapshot publication"
       },
       "ResultPath": "$.error",
       "Next": "RecordFailure"
@@ -458,7 +458,7 @@
           "run_id.$": "$.identity.run_id",
           "started_at.$": "$.identity.started_at",
           "status": "SUCCESS",
-          "stage": "dashboard_validated",
+          "stage": "dashboard_published",
           "details": {
             "reconciliation.$": "$.reconciliation.result",
             "publication.$": "$.publication.result"

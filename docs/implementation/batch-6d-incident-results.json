@@ -1,0 +1,79 @@
+{
+  "http": [
+    {
+      "check": "health",
+      "http_status": 200,
+      "bytes": 104,
+      "seconds": 0.95,
+      "headers": {
+        "Content-Type": "application/json",
+        "cache-control": "no-store",
+        "Apigw-Requestid": "I4KrIioYSwMEKbg="
+      },
+      "response": "{\"success\":true,\"data\":{\"service\":\"AERIQ API\",\"status\":\"healthy\",\"environment\":\"dev\",\"version\":\"1.0.0\"}}"
+    },
+    {
+      "check": "dashboard",
+      "http_status": 200,
+      "bytes": 3290842,
+      "seconds": 6.22,
+      "headers": {
+        "Content-Type": "application/json",
+        "cache-control": "no-store",
+        "Apigw-Requestid": "I4KrQipoSwMEKbg="
+      },
+      "execution_id": "aeriq-api-20261221-172247-8f52a82c",
+      "snapshot_generated_at": "2026-12-23T15:48:06.866186+00:00",
+      "route_rows": 1000
+    },
+    {
+      "check": "production-health",
+      "http_status": 200,
+      "bytes": 104,
+      "seconds": 0.82,
+      "headers": {
+        "Content-Type": "application/json",
+        "cache-control": "no-store",
+        "Apigw-Requestid": "I4KsPjgrywMEJ5A="
+      },
+      "response": "{\"success\":true,\"data\":{\"service\":\"AERIQ API\",\"status\":\"healthy\",\"environment\":\"dev\",\"version\":\"1.0.0\"}}"
+    },
+    {
+      "check": "production-preflight",
+      "http_status": 204,
+      "bytes": 0,
+      "seconds": 0.84,
+      "headers": {
+        "apigw-requestid": "I4KsXipqSwMEJuw="
+      },
+      "response": ""
+    }
+  ],
+  "comparison": {
+    "production_html_status": 200,
+    "api_base_matches_baseline": true,
+    "cognito_client_matches_baseline": true,
+    "production_redirect_present": true,
+    "dashboard_45s_budget_present": true,
+    "api_template_identical_to_6c": true,
+    "api_parsed_body_identical_to_6c": true
+  },
+  "api_code": {
+    "Hash": "f4J4Wn+sIrWqsslNjAHLbEOtTDxMRuTJpBc+Actcsk8=",
+    "Revision": "cc73f26a-278a-4d0c-a7b5-9ceca5654cf5",
+    "State": "Active",
+    "Update": "Successful",
+    "Modified": "2026-12-23T15:55:24.000+0000"
+  },
+  "latest_snapshot": {
+    "Bytes": 3288674,
+    "ETag": "\"f5d7374caabe4b6aab7712995bcc457d\"",
+    "Modified": "2026-12-23T15:48:09+00:00",
+    "Metadata": {
+      "execution-id": "aeriq-api-20261221-172247-8f52a82c",
+      "execution-started-at": "2026-12-21T17:22:47.512000+00:00",
+      "schema-version": "1.0"
+    },
+    "Encryption": "AES256"
+  }
+}

@@ -2,6 +2,8 @@
 
 import re
 
+from src.publishing.provenance import public_relations
+
 TABLES = frozenset({
     "dim_aircraft",
     "dim_aircraft_type",
@@ -21,7 +23,8 @@ TABLES = frozenset({
 })
 
 
-def build_queries(database: str, run_id: str) -> dict[str, str]:
+def build_queries(database: str, run_id: str, permitted=frozenset(), silver_run_id=None,
+                  airlabs_scopes=frozenset()) -> dict[str, str]:
     """Build queries pinned to one validated Gold run."""
 
     if not re.fullmatch(r"aeriq_dev_gold", database):
@@ -36,19 +39,50 @@ def build_queries(database: str, run_id: str) -> dict[str, str]:
 
         return f"{database}.{name}_{run_id}"
 
-    positions = table("fact_aircraft_positions")
-    trajectories = table("fact_aircraft_trajectories")
-    routes = table("dim_routes")
-    airports = table("dim_airports")
-    regions = table("dim_regions")
-    aircraft = table("dim_aircraft")
-    regional = table("fact_regional_traffic")
-    daily = table("fact_daily_traffic")
-    altitude = table("fact_altitude_distribution")
-    speed = table("fact_speed_distribution")
-    atmosphere = table("fact_atmospheric_conditions")
-    network = table("fact_network_statistics")
-    aircraft_types = table("dim_aircraft_type")
+    relations = public_relations(database, run_id, permitted, silver_run_id or run_id, airlabs_scopes)
+    positions = relations["positions"]
+    trajectories = relations["trajectories"]
+    routes = relations["routes"]
+    airports = relations["airports"]
+    regions = relations["regions"]
+    aircraft = relations["aircraft"]
+    atmosphere = relations["atmosphere"]
+    network = relations["network"]
+    regional = f"""(SELECT region_id, snapshot_at,
+        COUNT(*) AS total_observations,
+        COUNT(DISTINCT CASE WHEN entity_type = 'aircraft' THEN icao24 END) AS unique_aircraft,
+        COUNT_IF(entity_type = 'aircraft') AS aircraft_observations,
+        COUNT_IF(entity_type = 'aircraft' AND on_ground = FALSE) AS airborne_observations,
+        COUNT_IF(entity_type = 'aircraft' AND on_ground = TRUE) AS ground_aircraft_observations,
+        COUNT_IF(entity_type = 'ground_vehicle') AS ground_vehicle_observations,
+        COUNT_IF(entity_type = 'ground_obstacle') AS ground_obstacle_observations,
+        COUNT_IF(entity_type = 'unknown') AS unknown_entity_observations,
+        AVG(altitude_ft) FILTER (WHERE entity_type = 'aircraft' AND on_ground = FALSE AND is_finite(altitude_ft)) AS avg_airborne_altitude_ft,
+        AVG(ground_speed_knots) FILTER (WHERE entity_type = 'aircraft' AND is_finite(ground_speed_knots)) AS avg_ground_speed_knots
+        FROM {positions} GROUP BY region_id, snapshot_at)"""
+    daily = f"""(SELECT CAST(snapshot_at AS DATE) AS traffic_date, region_id,
+        COUNT(DISTINCT snapshot_at) AS snapshots_collected, COUNT(*) AS total_observations,
+        COUNT_IF(entity_type = 'aircraft') AS aircraft_observations,
+        COUNT(DISTINCT CASE WHEN entity_type = 'aircraft' THEN icao24 END) AS unique_aircraft_observed,
+        COUNT_IF(entity_type = 'aircraft' AND on_ground = FALSE) AS airborne_observations,
+        COUNT_IF(entity_type = 'aircraft' AND on_ground = TRUE) AS ground_aircraft_observations
+        FROM {positions} GROUP BY CAST(snapshot_at AS DATE), region_id)"""
+    altitude = f"""(SELECT CASE WHEN on_ground = TRUE THEN 'ground'
+        WHEN altitude_ft IS NULL OR NOT is_finite(altitude_ft) THEN 'unknown'
+        WHEN altitude_ft < 10000 THEN 'below_10000' WHEN altitude_ft < 20000 THEN '10000_19999'
+        WHEN altitude_ft < 30000 THEN '20000_29999' WHEN altitude_ft < 40000 THEN '30000_39999'
+        ELSE '40000_plus' END AS altitude_band, COUNT(*) AS observation_count
+        FROM {positions} WHERE entity_type = 'aircraft' GROUP BY 1)"""
+    speed = f"""(SELECT CASE
+        WHEN ground_speed_knots IS NULL OR NOT is_finite(ground_speed_knots) OR ground_speed_knots < 0 THEN 'unknown'
+        WHEN ground_speed_knots < 100 THEN 'below_100' WHEN ground_speed_knots < 250 THEN '100_249'
+        WHEN ground_speed_knots < 400 THEN '250_399' WHEN ground_speed_knots < 500 THEN '400_499'
+        ELSE '500_plus' END AS speed_band, COUNT(*) AS observation_count
+        FROM {positions} WHERE entity_type = 'aircraft' GROUP BY 1)"""
+    aircraft_types = f"""(SELECT DISTINCT COALESCE(aircraft_type, 'UNKNOWN') AS aircraft_type,
+        CASE WHEN aircraft_type IN ('GND', 'EMER') THEN 'ground_vehicle'
+        WHEN aircraft_type IS NULL OR aircraft_type IN ('UNKNOWN', 'UNKN', 'ZZZZ') THEN 'unknown'
+        ELSE 'aircraft' END AS type_category FROM {aircraft})"""
 
     latest = f"""
         WITH ranked AS (
@@ -140,7 +174,7 @@ def build_queries(database: str, run_id: str) -> dict[str, str]:
                 FROM ranked
                 WHERE rn <= 100
                 ORDER BY observed_at DESC, icao24
-                LIMIT 5000
+                LIMIT 1000
             )
             SELECT *
             FROM selected

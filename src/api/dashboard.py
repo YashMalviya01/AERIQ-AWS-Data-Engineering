@@ -5,9 +5,10 @@ import boto3
 from botocore.exceptions import ClientError
 
 from src.api.config import APIConfig
+from src.publishing.config import MAX_SNAPSHOT_BYTES
+from src.publishing.validation import validate_snapshot
 
 DASHBOARD_KEY = "snapshots/latest/dashboard.json"
-MAX_SNAPSHOT_BYTES = 4 * 1024 * 1024
 
 
 class DashboardNotReadyError(Exception):
@@ -88,31 +89,8 @@ class DashboardService:
                 "Dashboard snapshot contains invalid JSON."
             ) from exc
 
-        if not isinstance(dashboard, dict):
-            raise InvalidDashboardError(
-                "Dashboard snapshot must be a JSON object."
-            )
-
-        required_fields = {
-            "schema_version",
-            "execution_id",
-            "generated_at",
-            "data",
-        }
-
-        if not required_fields.issubset(dashboard):
-            raise InvalidDashboardError(
-                "Dashboard snapshot is missing required fields."
-            )
-
-        if dashboard["schema_version"] != "1.0":
-            raise InvalidDashboardError(
-                "Unsupported dashboard schema version."
-            )
-
-        if not isinstance(dashboard["data"], dict):
-            raise InvalidDashboardError(
-                "Invalid dashboard data structure."
-            )
-
+        try:
+            validate_snapshot(dashboard, require_public_policy=True)
+        except (ValueError, TypeError, KeyError, OverflowError) as exc:
+            raise InvalidDashboardError("Dashboard snapshot violates the shared contract.") from exc
         return dashboard

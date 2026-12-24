@@ -1,0 +1,58 @@
+{
+  "entry": "/assets/index-DAKp50Mf.js",
+  "entryJS": {
+    "file": "assets/index-DAKp50Mf.js",
+    "raw": 1150899,
+    "gzip": 335944,
+    "brotli": 282316
+  },
+  "allJS": {
+    "raw": 3371785,
+    "gzip": 962720,
+    "brotli": 781879
+  },
+  "files": [
+    {
+      "file": "assets/GlobeRadar-C_zfFyKe.js",
+      "raw": 2166470,
+      "gzip": 608751,
+      "brotli": 483147
+    },
+    {
+      "file": "assets/drag-measure-DuuDWg5M.js",
+      "raw": 14827,
+      "gzip": 5198,
+      "brotli": 4742
+    },
+    {
+      "file": "assets/index-DAKp50Mf.js",
+      "raw": 1150899,
+      "gzip": 335944,
+      "brotli": 282316
+    },
+    {
+      "file": "assets/index-ds1Ss73S.css",
+      "raw": 72360,
+      "gzip": 14383,
+      "brotli": 12658
+    },
+    {
+      "file": "assets/layout-fetched-Bb-i5R2B.js",
+      "raw": 36754,
+      "gzip": 11553,
+      "brotli": 10544
+    },
+    {
+      "file": "assets/measure-7socgLIY.js",
+      "raw": 2835,
+      "gzip": 1274,
+      "brotli": 1130
+    },
+    {
+      "file": "earth/blue-marble.jpg",
+      "raw": 266599,
+      "gzip": 257389,
+      "brotli": 254678
+    }
+  ]
+}

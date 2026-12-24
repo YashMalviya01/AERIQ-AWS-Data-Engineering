@@ -1,0 +1,269 @@
+{
+  "validation": {
+    "status": "VALIDATED",
+    "execution_id": "aeriq-api-20261221-172247-8f52a82c",
+    "snapshot_bytes": 3288674,
+    "sections": [
+      "overview",
+      "radar",
+      "aircraft",
+      "traffic",
+      "regions",
+      "operations",
+      "pipeline",
+      "documentation"
+    ],
+    "coverage": {
+      "aircraft_directory_total": 21657,
+      "airport_catalog_total": 86581,
+      "route_total": 7502,
+      "resolved_route_total": 7437,
+      "trajectory_point_total": 11383,
+      "aircraft_observation_total": 30822,
+      "monitored_regions": 20,
+      "published_positions": 5000,
+      "published_trajectory_points": 1000,
+      "published_routes": 1000,
+      "published_airports": 1500,
+      "published_aircraft_directory": 3000
+    },
+    "queries_executed": 18,
+    "bytes_scanned": 36033409
+  },
+  "publication": {
+    "status": "SUCCESS",
+    "execution_id": "aeriq-api-20261221-172247-8f52a82c",
+    "schema_version": "1.0",
+    "snapshot_bytes": 3288674,
+    "archive_key": "snapshots/history/execution_id=aeriq-api-20261221-172247-8f52a82c/dashboard.json",
+    "latest_key": "snapshots/latest/dashboard.json",
+    "queries_executed": 18,
+    "bytes_scanned": 36033409
+  },
+  "published-summary": {
+    "execution_id": "aeriq-api-20261221-172247-8f52a82c",
+    "gold_run": "d73ebf8c3c1c4ca28ca9fe5ac41c9439",
+    "generated_at": "2026-12-23T15:48:06.866186+00:00",
+    "snapshot_bytes": 3288674,
+    "sha256": "4a7600af0fdeca1e460f287054186c1803b691eb764b35891f516131959db38f",
+    "metrics": {
+      "aircraft_observed": 16524,
+      "airborne": 14770,
+      "grounded": 1738,
+      "unknown_status": 16,
+      "avg_airborne_altitude_ft": 18718.78402,
+      "avg_ground_speed_knots": 266.19482,
+      "earliest_observation": "2026-12-18T16:53:03.580000+00:00",
+      "latest_observation": "2026-12-21T17:23:47.500000+00:00"
+    },
+    "coverage": {
+      "aircraft_directory_total": 21657,
+      "airport_catalog_total": 86581,
+      "route_total": 7502,
+      "resolved_route_total": 7437,
+      "trajectory_point_total": 11383,
+      "aircraft_observation_total": 30822,
+      "monitored_regions": 20,
+      "published_positions": 5000,
+      "published_trajectory_points": 1000,
+      "published_routes": 1000,
+      "published_airports": 1500,
+      "published_aircraft_directory": 3000
+    },
+    "published": {
+      "positions": 5000,
+      "aircraft_directory": 3000,
+      "trajectories": 1000,
+      "airports": 1500,
+      "route_rankings": 1000,
+      "resolved_pairs_and_connection_arcs": 1000,
+      "route_observations_in_published_rows": 2791,
+      "unique_aircraft_per_route_range": [
+        2,
+        50
+      ],
+      "regional_traffic": 86,
+      "daily": 63,
+      "hourly": 86,
+      "altitude_distribution": 7,
+      "speed_distribution": 6,
+      "atmospheric_conditions": 17,
+      "network_statistics": 1,
+      "aircraft_types": 507,
+      "multi_provider_catalog_records": 960,
+      "registrations_present": 2990,
+      "aircraft_types_present": 2987
+    },
+    "top_routes": [
+      {
+        "departure_code": "KACK",
+        "arrival_code": "KBOS",
+        "code_system": "ICAO",
+        "departure_airport_name": "Nantucket Memorial Airport",
+        "arrival_airport_name": "Boston Logan International Airport",
+        "departure_latitude": 41.2531,
+        "departure_longitude": -70.0602,
+        "arrival_latitude": 42.36197,
+        "arrival_longitude": -71.0079,
+        "sampled_flight_observations": 50,
+        "unique_aircraft": 50
+      },
+      {
+        "departure_code": "KBED",
+        "arrival_code": "KBOS",
+        "code_system": "ICAO",
+        "departure_airport_name": "Laurence G Hanscom Field",
+        "arrival_airport_name": "Boston Logan International Airport",
+        "departure_latitude": 42.47,
+        "departure_longitude": -71.289,
+        "arrival_latitude": 42.36197,
+        "arrival_longitude": -71.0079,
+        "sampled_flight_observations": 21,
+        "unique_aircraft": 21
+      },
+      {
+        "departure_code": "PANC",
+        "arrival_code": "KORD",
+        "code_system": "ICAO",
+        "departure_airport_name": "Ted Stevens Anchorage International Airport",
+        "arrival_airport_name": "Chicago O'Hare International Airport",
+        "departure_latitude": 61.179,
+        "departure_longitude": -149.99256,
+        "arrival_latitude": 41.9786,
+        "arrival_longitude": -87.9048,
+        "sampled_flight_observations": 16,
+        "unique_aircraft": 16
+      }
+    ],
+    "backup_unchanged": true,
+    "public_access_blocks_all_true": true,
+    "shared_contract": "passed"
+  },
+  "reconciliation": {
+    "altitude_observation_sum": 30822,
+    "speed_observation_sum": 30822,
+    "aircraft_observation_total": 30822,
+    "status_reconciles": true,
+    "atmosphere_missing_regions": [
+      "GRU",
+      "JFK",
+      "LAX"
+    ],
+    "gold_table_counts_public": {},
+    "latest_object": {
+      "Bytes": 3288674,
+      "ETag": "\"f5d7374caabe4b6aab7712995bcc457d\"",
+      "Modified": "2026-12-23T15:48:09+00:00",
+      "Metadata": {
+        "execution-started-at": "2026-12-21T17:22:47.512000+00:00",
+        "execution-id": "aeriq-api-20261221-172247-8f52a82c",
+        "schema-version": "1.0"
+      },
+      "Encryption": "AES256"
+    },
+    "api_deployment": {
+      "Hash": "f4J4Wn+sIrWqsslNjAHLbEOtTDxMRuTJpBc+Actcsk8=",
+      "Revision": "cc73f26a-278a-4d0c-a7b5-9ceca5654cf5",
+      "State": "Active",
+      "Update": "Successful",
+      "Runtime": "python3.12",
+      "Architecture": [
+        "arm64"
+      ],
+      "Role": "arn:aws:iam::562732751818:role/aeriq-api-role",
+      "Memory": 256,
+      "Timeout": 15,
+      "Modified": "2026-12-23T15:55:24.000+0000"
+    }
+  },
+  "frontend-contract-actual": {
+    "accepted": true,
+    "execution_id": "aeriq-api-20261221-172247-8f52a82c",
+    "routes": 1000
+  },
+  "api-package-verified": {
+    "bytes": 38623,
+    "code_sha256": "f4J4Wn+sIrWqsslNjAHLbEOtTDxMRuTJpBc+Actcsk8=",
+    "checks": {
+      "handler_import": "passed",
+      "real_snapshot_response": "passed",
+      "response_bytes": 3290842,
+      "anonymous_execution": 401,
+      "recruiter_execution": 403
+    },
+    "source_files": 13
+  },
+  "api-configuration-preserved": {
+    "gateway_definition_identical": true,
+    "only_actual_definition_difference": "ApiFunction.Code",
+    "parameters_preserved": true
+  },
+  "api-live-verified": {
+    "stack": "UPDATE_COMPLETE",
+    "api_code_hash": "f4J4Wn+sIrWqsslNjAHLbEOtTDxMRuTJpBc+Actcsk8=",
+    "api_revision": "cc73f26a-278a-4d0c-a7b5-9ceca5654cf5",
+    "snapshot_live_GET": 200,
+    "live_snapshot_matches_S3": true,
+    "cors_origin": "http://localhost:5173",
+    "no_store": true,
+    "nosniff": true,
+    "unauthenticated_protected_status": 401,
+    "api_iam_unchanged": true,
+    "api_endpoint": "https://tjgx4x7o84.execute-api.ap-southeast-2.amazonaws.com",
+    "body_bytes": 3290842
+  },
+  "live-browser-results": {
+    "actual_data": true,
+    "real_motion": true,
+    "real_webgl": true,
+    "route_viewport_checks": 24,
+    "viewports": [
+      390,
+      768,
+      1440
+    ],
+    "dashboard_requests": 1,
+    "api_GET_paths": [
+      "/api/v1/health",
+      "/api/v1/dashboard",
+      "/api/v1/pipeline/latest"
+    ],
+    "synthetic_responses": 0,
+    "console_errors": [],
+    "blocked_external_requests": [],
+    "all_five_modes": "passed",
+    "route_arcs": "rendered actual source data",
+    "historical_trails": "rendered alongside positions",
+    "density": "passed",
+    "camera_reset": "passed",
+    "public_viewer_update_controls": "absent",
+    "back_forward_cache": "passed"
+  },
+  "trail-reasons": {
+    "aircraft": 10,
+    "invalid_time": 0,
+    "conflicting_same_instant": 4,
+    "no_continuous_pairs": 0,
+    "has_continuous_pairs": 6
+  },
+  "recovery-verified": {
+    "compatible_key": "snapshots/history/execution_id=aeriq-api-20261221-172247-8f52a82c/post-batch-6c/20261223T161525Z-26d4c22154764ecab6fb433b79bf2e99/dashboard.json",
+    "bytes": 3288674,
+    "etag": "\"f5d7374caabe4b6aab7712995bcc457d\"",
+    "sha256": "4a7600af0fdeca1e460f287054186c1803b691eb764b35891f516131959db38f",
+    "strict_contract": "passed",
+    "legacy_backup_preserved": true,
+    "latest_not_replaced_during_backup": true
+  },
+  "snapshot-archive": {
+    "Bytes": 3288674,
+    "ETag": "\"f5d7374caabe4b6aab7712995bcc457d\"",
+    "Modified": "2026-12-23T15:48:09+00:00",
+    "Metadata": {
+      "execution-id": "aeriq-api-20261221-172247-8f52a82c",
+      "execution-started-at": "2026-12-21T17:22:47.512000+00:00",
+      "schema-version": "1.0"
+    },
+    "Encryption": "AES256"
+  }
+}
