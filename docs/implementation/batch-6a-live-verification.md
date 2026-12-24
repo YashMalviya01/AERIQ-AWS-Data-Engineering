@@ -1,7 +1,7 @@
 # Batch 6A — live AWS read-only verification
 
 Verified **2026-12-23**, collection completed at **15:17 UTC**. Profile `aeriq`,
-region `ap-southeast-2`, account `562732751818`. The caller identified in denied
+region `ap-southeast-2`, account `<AWS_ACCOUNT_ID>`. The caller identified in denied
 responses is `aeriq-deployer`. No credentials or secret parameter values were read
 or printed. No new local implementation, licensing research or completed tests
 were repeated.
@@ -168,13 +168,13 @@ Current policy permits Gold reads only. Add the following alongside existing
 Gold/manifests/results/snapshot grants:
 
 1. Under existing `glue:GetDatabase`, `GetTable`, `GetTables`, `GetPartitions` actions:
-   - `arn:aws:glue:ap-southeast-2:562732751818:database/aeriq_dev_silver`
-   - `arn:aws:glue:ap-southeast-2:562732751818:table/aeriq_dev_silver/flight_routes_*`
-   - `arn:aws:glue:ap-southeast-2:562732751818:table/aeriq_dev_silver/airports_*`
+   - `arn:aws:glue:ap-southeast-2:<AWS_ACCOUNT_ID>:database/aeriq_dev_silver`
+   - `arn:aws:glue:ap-southeast-2:<AWS_ACCOUNT_ID>:table/aeriq_dev_silver/flight_routes_*`
+   - `arn:aws:glue:ap-southeast-2:<AWS_ACCOUNT_ID>:table/aeriq_dev_silver/airports_*`
    The existing catalog ARN is already granted.
 2. `s3:GetObject` on:
-   - `arn:aws:s3:::aeriq-data-lake-562732751818/silver/flight_routes/*`
-   - `arn:aws:s3:::aeriq-data-lake-562732751818/silver/airports/*`
+   - `arn:aws:s3:::aeriq-data-lake-<AWS_ACCOUNT_ID>/silver/flight_routes/*`
+   - `arn:aws:s3:::aeriq-data-lake-<AWS_ACCOUNT_ID>/silver/airports/*`
 3. Extend the existing data-bucket `s3:ListBucket` prefix condition with
    `silver/flight_routes`, `silver/flight_routes/*`, `silver/airports`,
    `silver/airports/*` (preserving existing prefixes).
@@ -306,17 +306,17 @@ After explicit approval for artifact uploads ONLY:
 
 ```sh
 sam package --template-file "$release_dir/publisher.yaml" \
-  --s3-bucket aeriq-artifacts-562732751818 --s3-prefix sam/publishing \
+  --s3-bucket aeriq-artifacts-<AWS_ACCOUNT_ID> --s3-prefix sam/publishing \
   --output-template-file "$release_dir/publisher.packaged.yaml" \
   --profile aeriq --region ap-southeast-2
 sam package --template-file "$release_dir/api.yaml" \
-  --s3-bucket aeriq-artifacts-562732751818 --s3-prefix sam/api \
+  --s3-bucket aeriq-artifacts-<AWS_ACCOUNT_ID> --s3-prefix sam/api \
   --output-template-file "$release_dir/api.packaged.yaml" \
   --profile aeriq --region ap-southeast-2
 ```
 
 Use reviewed CloudFormation UPDATE change sets, with role
-`arn:aws:iam::562732751818:role/aeriq-cloudformation-role`, for
+`arn:aws:iam::<AWS_ACCOUNT_ID>:role/aeriq-cloudformation-role`, for
 `aeriq-dev-publishing` and later `aeriq-dev-api`. Supply JSON parameter files to
 avoid shell quoting errors: previous values for publisher Environment/DataBucket/
 DashboardBucket plus the NEW reviewed `PublicProviderPolicy`; all eight API

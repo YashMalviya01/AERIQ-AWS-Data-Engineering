@@ -1,4 +1,3 @@
-cat > README.md <<'EOF'
 <div align="center">
 
 # AERIQ
@@ -692,11 +691,11 @@ services.
 | Service | Responsibility |
 |---|---|
 | CloudWatch Logs | Lambda and API execution logging |
-| CloudWatch Alarms | Configured operational monitoring |
+| CloudWatch Alarms | Passive monitoring; alarm actions are disabled |
 | Step Functions | Execution history and stage-level visibility |
 | DynamoDB | Pipeline execution state and locking |
 | EventBridge | Terminal execution event routing |
-| SNS | Operational email notifications |
+| SNS | Pipeline terminal-event email notifications |
 | SQS Dead Letter Queue | Failed message isolation |
 
 Operational records and processing manifests provide visibility
@@ -847,55 +846,246 @@ storage, requests, monitoring and applicable service pricing.
 
 ```text
 AERIQ-AWS-Data-Engineering/
-│
 ├── .github/
 │   └── workflows/
+│       ├── .gitkeep
 │       ├── backend-ci.yml
 │       └── frontend-ci.yml
-│
-├── infrastructure/
-│   ├── api/
-│   ├── athena/
-│   ├── authentication/
-│   ├── glue/
-│   ├── iam/
-│   ├── notifications/
-│   ├── orchestration/
-│   ├── processing/
-│   └── publishing/
-│
-├── src/
-│   ├── api/
-│   ├── processing/
-│   └── publishing/
-│
-├── frontend/
-│   ├── public/
-│   ├── src/
-│   ├── package.json
-│   ├── package-lock.json
-│   └── vercel.json
-│
-├── scripts/
-│   └── local/
-│
-├── tests/
-│   ├── unit/
-│   ├── integration/
-│   ├── browser/
-│   └── fixtures/
-│
+├── config/
+│   └── .gitkeep
+├── dashboard/
+│   └── .gitkeep
 ├── docs/
 │   ├── architecture/
-│   ├── implementation/
-│   └── screenshots/
-│
-├── template.yaml
-├── samconfig.toml
-├── pyproject.toml
-├── uv.lock
+│   │   └── .gitkeep
+│   └── implementation/
+│       ├── batch-5a.md
+│       ├── batch-5c-aws-verification.md
+│       ├── batch-5c-evidence
+│       ├── batch-5c-provider-permissions.md
+│       ├── batch-5c-provider-policy.example.json
+│       ├── batch-5c-release-plan.md
+│       ├── batch-5c-security-cost.md
+│       ├── batch-5c.md
+│       ├── batch-6a-airlabs-permission.md
+│       ├── batch-6a-deployment-plan.md
+│       ├── batch-6a-live-verification.md
+│       ├── batch-6b-next-phase.md
+│       ├── batch-6b-provider-policy.json
+│       ├── batch-6b.md
+│       ├── batch-6c-command-record.md
+│       ├── batch-6c-provider-policy.json
+│       ├── batch-6c-recovery.md
+│       ├── batch-6c-verified-results.json
+│       ├── batch-6c.md
+│       ├── batch-6d-incident-results.json
+│       ├── batch-6d-incident.md
+│       ├── batch-6d-verified-results.json
+│       └── batch-6d.md
+├── frontend/
+│   ├── public/
+│   │   └── earth
+│   ├── src/
+│   │   ├── api
+│   │   ├── app
+│   │   ├── auth
+│   │   ├── charts
+│   │   ├── components
+│   │   ├── config
+│   │   ├── hooks
+│   │   ├── lib
+│   │   ├── main.tsx
+│   │   ├── pages
+│   │   ├── styles
+│   │   ├── test
+│   │   └── types
+│   ├── .env.example
+│   ├── .nvmrc
+│   ├── eslint.config.js
+│   ├── index.html
+│   ├── package-lock.json
+│   ├── package.json
+│   ├── tsconfig.build.json
+│   ├── tsconfig.json
+│   ├── vercel.json
+│   └── vite.config.ts
+├── infrastructure/
+│   ├── api/
+│   │   ├── .gitkeep
+│   │   └── template.yaml
+│   ├── athena/
+│   │   └── template.yaml
+│   ├── authentication/
+│   │   └── template.yaml
+│   ├── frontend/
+│   │   └── .gitkeep
+│   ├── glue/
+│   │   ├── scripts
+│   │   └── template.yaml
+│   ├── iam/
+│   │   ├── .gitkeep
+│   │   ├── api_deployment_policy.json
+│   │   ├── api_policy.json
+│   │   ├── orchestration_policy.json
+│   │   ├── processing_policy.json
+│   │   ├── publisher_deployment_policy.json
+│   │   ├── publisher_policy.json
+│   │   ├── publisher_trust_policy.json
+│   │   └── stepfunctions_policy.json
+│   ├── ingestion/
+│   │   └── .gitkeep
+│   ├── notifications/
+│   │   └── template.yaml
+│   ├── orchestration/
+│   │   ├── .gitkeep
+│   │   ├── state_machine.asl.json
+│   │   └── template.yaml
+│   ├── processing/
+│   │   ├── .gitkeep
+│   │   └── template.yaml
+│   ├── publishing/
+│   │   └── template.yaml
+│   ├── s3/
+│   │   ├── artifacts-lifecycle.json
+│   │   ├── dashboard-lifecycle.json
+│   │   └── data-lake-lifecycle.json
+│   ├── warehouse/
+│   │   └── .gitkeep
+│   └── .gitkeep
+├── orchestration/
+│   └── .gitkeep
+├── scripts/
+│   ├── api_validation/
+│   │   ├── check_airlabs_api.py
+│   │   ├── check_airport_api.py
+│   │   ├── check_api.py
+│   │   ├── check_network_api.py
+│   │   ├── check_ourairports.py
+│   │   ├── check_routes_api.py
+│   │   ├── check_trace_api.py
+│   │   └── inspect_routes_api.py
+│   ├── athena/
+│   │   ├── generate_gold_sql.py
+│   │   ├── generate_silver_sql.py
+│   │   ├── refactor_aws_profiles.py
+│   │   ├── refactor_runtime_paths.py
+│   │   └── test_silver_sql.py
+│   ├── local/
+│   │   ├── bundle_report.mjs
+│   │   ├── configure_production_origin.py
+│   │   ├── package_lambdas.py
+│   │   ├── run_pytest.py
+│   │   ├── security_scan.py
+│   │   └── validate_infrastructure.py
+│   └── orchestration/
+│       └── generate_state_machine.py
+├── sql/
+│   └── athena/
+│       ├── bronze
+│       ├── gold
+│       ├── quarantine
+│       ├── silver
+│       └── validation
+├── src/
+│   ├── aeriq_aws_data_engineering/
+│   │   └── __init__.py
+│   ├── api/
+│   │   ├── .gitkeep
+│   │   ├── __init__.py
+│   │   ├── auth.py
+│   │   ├── config.py
+│   │   ├── dashboard.py
+│   │   ├── handler.py
+│   │   ├── pipeline.py
+│   │   └── responses.py
+│   ├── ingestion/
+│   │   ├── __init__.py
+│   │   ├── bootstrap_bronze.py
+│   │   ├── producer
+│   │   ├── recover_bronze.py
+│   │   └── requirements.txt
+│   ├── orchestration/
+│   │   ├── __init__.py
+│   │   ├── execution_lock.py
+│   │   ├── handler.py
+│   │   └── reconciliation.py
+│   ├── processing/
+│   │   ├── __init__.py
+│   │   ├── athena
+│   │   ├── common
+│   │   ├── gold
+│   │   ├── runtime
+│   │   └── silver
+│   ├── publishing/
+│   │   ├── .gitkeep
+│   │   ├── __init__.py
+│   │   ├── config.py
+│   │   ├── handler.py
+│   │   ├── policy.py
+│   │   ├── provenance.py
+│   │   ├── publisher.py
+│   │   ├── queries.py
+│   │   ├── snapshot_contract.json
+│   │   └── validation.py
+│   ├── streaming/
+│   │   ├── .gitkeep
+│   │   ├── __init__.py
+│   │   ├── consumer
+│   │   └── requirements.txt
+│   ├── utils/
+│   │   └── .gitkeep
+│   └── __init__.py
+├── tests/
+│   ├── browser/
+│   │   ├── verify_final_charts.cjs
+│   │   ├── verify_kpis_trails.cjs
+│   │   ├── verify_live_snapshot.cjs
+│   │   ├── verify_local_roles.cjs
+│   │   ├── verify_operational_presentation.cjs
+│   │   ├── verify_production_routes.cjs
+│   │   ├── verify_reliability.cjs
+│   │   └── verify_visuals.cjs
+│   ├── fixtures/
+│   │   ├── dashboard_snapshot.json
+│   │   └── visual_snapshot.cjs
+│   ├── integration/
+│   │   └── .gitkeep
+│   └── unit/
+│       ├── .gitkeep
+│       ├── test_api_auth.py
+│       ├── test_api_dashboard.py
+│       ├── test_api_handler.py
+│       ├── test_api_pipeline.py
+│       ├── test_athena_query_executor.py
+│       ├── test_bronze_inventory.py
+│       ├── test_consumer.py
+│       ├── test_dashboard_publisher.py
+│       ├── test_event_publisher.py
+│       ├── test_execution_lock.py
+│       ├── test_flight_routes.py
+│       ├── test_manifest_manager.py
+│       ├── test_orchestration_handler.py
+│       ├── test_processing_deadline.py
+│       ├── test_processing_handler.py
+│       ├── test_processing_runtime_config.py
+│       ├── test_processing_transforms.py
+│       ├── test_producer.py
+│       ├── test_publication_safeguards.py
+│       ├── test_publication_workflow.py
+│       ├── test_quota_manager.py
+│       ├── test_reconciliation.py
+│       ├── test_release_packaging.py
+│       ├── test_settings.py
+│       ├── test_silver_runtime_gate.py
+│       └── test_trajectories.py
+├── .env.example
 ├── .gitignore
-└── README.md
+├── .python-version
+├── README.md
+├── pyproject.toml
+├── samconfig.toml
+├── template.yaml
+└── uv.lock
 ```
 
 The tree highlights major project components rather than
@@ -1131,4 +1321,3 @@ Built with Python, SQL, AWS and React.
 [Explore the Live Platform](https://frontend-tv5r.vercel.app)
 
 </div>
-EOF

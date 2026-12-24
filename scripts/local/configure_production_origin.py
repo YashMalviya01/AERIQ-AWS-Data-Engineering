@@ -1,4 +1,4 @@
-"""Add the exact Batch 6D origin; preserve existing CORS and Cognito settings.
+"""Add the canonical AERIQ production origin; preserve existing CORS and Cognito settings.
 Run under an existing authorized administrator profile; never prints credentials.
 Defaults to read-only plan. No ingestion, deployment or IAM modification.
 """
@@ -12,7 +12,7 @@ from pathlib import Path
 
 import boto3
 
-ORIGIN = 'https://aeriq-eta.vercel.app'
+ORIGIN = 'https://frontend-tv5r.vercel.app'
 API_ID = 'tjgx4x7o84'
 POOL_ID = 'ap-southeast-2_Ig3Q2eKFK'
 CLIENT_ID = '4qpb8gegkka0n4mihvrfv99tel'

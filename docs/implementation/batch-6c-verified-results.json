@@ -170,7 +170,7 @@
       "Architecture": [
         "arm64"
       ],
-      "Role": "arn:aws:iam::562732751818:role/aeriq-api-role",
+      "Role": "arn:aws:iam::<AWS_ACCOUNT_ID>:role/aeriq-api-role",
       "Memory": 256,
       "Timeout": 15,
       "Modified": "2026-12-23T15:55:24.000+0000"

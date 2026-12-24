@@ -1,7 +1,7 @@
 [project]
 name = "aeriq-aws-data-engineering"
 version = "0.1.0"
-description = "Add your description here"
+description = "AERIQ - End-to-end serverless aviation intelligence and data engineering platform on AWS"
 readme = "README.md"
 authors = [
     { name = "Yash Malviya", email = "yashmalviya0011@gmail.com" }

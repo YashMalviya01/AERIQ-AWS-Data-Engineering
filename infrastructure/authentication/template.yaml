@@ -24,6 +24,14 @@ Parameters:
     Type: String
     Default: http://localhost:5173
 
+  ProductionCallbackURL:
+    Type: String
+    Default: "https://frontend-tv5r.vercel.app"
+
+  ProductionLogoutURL:
+    Type: String
+    Default: "https://frontend-tv5r.vercel.app"
+
 Resources:
 
   AeriqUserPool:
@@ -122,11 +130,13 @@ Resources:
 
       CallbackURLs:
         - !Ref CallbackURL
+        - !Ref ProductionCallbackURL
 
       DefaultRedirectURI: !Ref CallbackURL
 
       LogoutURLs:
         - !Ref LogoutURL
+        - !Ref ProductionLogoutURL
 
   AeriqUserPoolDomain:
     Type: AWS::Cognito::UserPoolDomain

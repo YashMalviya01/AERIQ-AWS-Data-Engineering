@@ -1,6 +1,6 @@
 # Batch 6C — verified recovery record
 
-Bucket: `aeriq-dashboard-562732751818`. Recovery copy completed
+Bucket: `aeriq-dashboard-<AWS_ACCOUNT_ID>`. Recovery copy completed
 2026-12-23T16:15:25Z, before interruption; closeout verified saved results locally.
 
 ## Strict-API-compatible private recovery copy

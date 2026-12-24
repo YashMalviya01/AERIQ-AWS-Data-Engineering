@@ -124,7 +124,7 @@ private backup remains protected by its different key.
 
 ```sh
 aws --profile aeriq --region ap-southeast-2 --no-cli-pager s3api get-object \
-  --bucket aeriq-dashboard-562732751818 --key snapshots/latest/dashboard.json \
+  --bucket aeriq-dashboard-<AWS_ACCOUNT_ID> --key snapshots/latest/dashboard.json \
   "$next_dir/dashboard.private.json" --output json > "$next_dir/snapshot-object.json"
 .venv/bin/python - "$next_dir/dashboard.private.json" <<'PY'
 import json,sys
@@ -166,14 +166,14 @@ names=('Environment','DataBucket','DashboardBucket','CognitoUserPoolId','Cognito
 (p/'api-parameters.json').write_text(json.dumps([{'ParameterKey':k,'UsePreviousValue':True} for k in names],indent=2))
 PY
 sam package --template-file "$next_dir/api.yaml" \
-  --s3-bucket aeriq-artifacts-562732751818 --s3-prefix sam/api \
+  --s3-bucket aeriq-artifacts-<AWS_ACCOUNT_ID> --s3-prefix sam/api \
   --output-template-file "$next_dir/api.packaged.yaml" \
   --profile aeriq --region ap-southeast-2
 aws --profile aeriq --region ap-southeast-2 --no-cli-pager cloudformation create-change-set \
   --stack-name aeriq-dev-api --change-set-name aeriq-strict-api-reviewed \
   --change-set-type UPDATE --template-body "file://$next_dir/api.packaged.yaml" \
   --parameters "file://$next_dir/api-parameters.json" --capabilities CAPABILITY_NAMED_IAM \
-  --role-arn arn:aws:iam::562732751818:role/aeriq-cloudformation-role
+  --role-arn arn:aws:iam::<AWS_ACCOUNT_ID>:role/aeriq-cloudformation-role
 ```
 
 Review the returned change-set ARN; execute only after separate API deployment
@@ -195,7 +195,7 @@ Readback/integrity commands (do not restore latest without rollback approval):
 
 ```sh
 aws --profile aeriq --region ap-southeast-2 --no-cli-pager s3api get-object \
-  --bucket aeriq-dashboard-562732751818 \
+  --bucket aeriq-dashboard-<AWS_ACCOUNT_ID> \
   --key snapshots/history/execution_id=aeriq-api-20261221-172247-8f52a82c/pre-batch-6b/20261223T151954Z-7400a4e0635241119fa44c150985d31d/dashboard.json \
   "$next_dir/recovery.private.json" --output json > "$next_dir/recovery-object.json"
 .venv/bin/python - "$next_dir/recovery.private.json" <<'PY'
@@ -226,7 +226,7 @@ from datetime import datetime
 from src.publishing.validation import validate_snapshot
 path=sys.argv[1];x=json.load(open(path));validate_snapshot(x,require_public_policy=True)
 base=['aws','--profile','aeriq','--region','ap-southeast-2','--no-cli-pager']
-bucket='aeriq-dashboard-562732751818';latest='snapshots/latest/dashboard.json'
+bucket='aeriq-dashboard-<AWS_ACCOUNT_ID>';latest='snapshots/latest/dashboard.json'
 current=json.loads(subprocess.check_output(base+['s3api','head-object','--bucket',bucket,
     '--key',latest,'--query','{ETag:ETag,Metadata:Metadata}','--output','json'],text=True))
 assert current['Metadata']['execution-id']==x['execution_id'], 'Different execution; stop for recovery review'

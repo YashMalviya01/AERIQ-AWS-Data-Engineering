@@ -21,14 +21,14 @@ bodies, Lambda log tails, response envelopes and runtime settings outside Git.
 | `.venv/bin/python /tmp/aeriq-6c-release/inspect_snapshot.py` | Actual S3 body, shared validation, route metrics/coverage and protected backup checked |
 | `node /tmp/aeriq-6c-release/check_frontend_contract.mjs` | Actual published body accepted by frontend parser, 1,000 routes |
 | `.venv/bin/python /tmp/aeriq-6c-release/package_api.py` | Fresh allowlist package, real published body via S3 stub, network-disabled security checks, ZIP integrity; 13 files / 38,623 bytes |
-| `sam package --template-file /tmp/aeriq-6c-release/api.yaml --s3-bucket aeriq-artifacts-562732751818 --s3-prefix sam/api --output-template-file /tmp/aeriq-6c-release/api.packaged.yaml --profile aeriq --region ap-southeast-2` | Scoped artifact uploaded and packaged template produced |
+| `sam package --template-file /tmp/aeriq-6c-release/api.yaml --s3-bucket aeriq-artifacts-<AWS_ACCOUNT_ID> --s3-prefix sam/api --output-template-file /tmp/aeriq-6c-release/api.packaged.yaml --profile aeriq --region ap-southeast-2` | Scoped artifact uploaded and packaged template produced |
 | `.venv/bin/python /tmp/aeriq-6c-release/deploy_api.py` | API change set created with all eight existing parameters preserved |
 | Processed-template comparison before execution | Only actual definition difference ApiFunction.Code; gateway Body dependency reevaluation was structurally identical |
 | `aws … cloudformation execute-change-set --change-set-name <API ARN below>`; `cloudformation wait stack-update-complete --stack-name aeriq-dev-api` | UPDATE_COMPLETE, expected code hash/revision, unchanged API IAM |
 | `.venv/bin/python /tmp/aeriq-6c-release/verify_api.py` | Live GET 200, parsed snapshot exactly equals S3, CORS/no-store/nosniff; protected anonymous status GET 401 |
 | `cd frontend` then `npm run test -- src/test/apiClient.test.ts src/test/dashboardQueries.test.tsx` | 18 tests across two files passed, including five added body-transfer regressions |
 | Frontend `npm run typecheck`, focused ESLint and `npm run build` | Passed using existing Node 22.20.0; existing large globe chunk warning retained |
-| `PLAYWRIGHT_MODULE=/Users/yashmalviya/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright node tests/browser/verify_live_snapshot.cjs` | Actual-data verification: 24 route/viewport checks; final focused interactions passed; see browser summary below |
+| `PLAYWRIGHT_MODULE=<PLAYWRIGHT_MODULE_PATH> node tests/browser/verify_live_snapshot.cjs` | Actual-data verification: 24 route/viewport checks; final focused interactions passed; see browser summary below |
 | `.venv/bin/python /tmp/aeriq-6c-release/compatible_recovery.py` | Unique private compatible backup created/read back/schema+SHA verified; original legacy backup preserved; latest not replaced |
 
 The script paths are private execution evidence, not portable release tooling.
@@ -38,11 +38,11 @@ than blindly rerunning this historical ledger.
 
 Policy change set:
 ```text
-arn:aws:cloudformation:ap-southeast-2:562732751818:changeSet/aeriq-6c-policy-20261223T154348Z/9dc3b805-f685-4366-9d66-92c6b43ef63d
+arn:aws:cloudformation:ap-southeast-2:<AWS_ACCOUNT_ID>:changeSet/aeriq-6c-policy-20261223T154348Z/9dc3b805-f685-4366-9d66-92c6b43ef63d
 ```
 API change set:
 ```text
-arn:aws:cloudformation:ap-southeast-2:562732751818:changeSet/aeriq-6c-api-20261223T155229Z/127b0565-1eb1-4bce-b039-23d5267c77ca
+arn:aws:cloudformation:ap-southeast-2:<AWS_ACCOUNT_ID>:changeSet/aeriq-6c-api-20261223T155229Z/127b0565-1eb1-4bce-b039-23d5267c77ca
 ```
 
 ## Invocation payloads actually executed (once each)

@@ -32,6 +32,10 @@ Parameters:
     Type: String
     Default: http://127.0.0.1:5173
 
+  ProductionFrontendOrigin:
+    Type: String
+    Default: "https://frontend-tv5r.vercel.app"
+
   AdminGroup:
     Type: String
     Default: aeriq-admins
@@ -62,6 +66,7 @@ Resources:
         AllowOrigins:
           - !Ref FrontendOrigin
           - !Ref FrontendLoopbackOrigin
+          - !Ref ProductionFrontendOrigin
         AllowMethods:
           - GET
           - POST

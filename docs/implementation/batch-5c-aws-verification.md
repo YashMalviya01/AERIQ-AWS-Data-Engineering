@@ -39,24 +39,24 @@ done
 
 # Exact state-machine ARN is also available from the orchestration stack output.
 aws --profile aeriq --region ap-southeast-2 stepfunctions describe-state-machine \
-  --state-machine-arn arn:aws:states:ap-southeast-2:562732751818:stateMachine:aeriq-dev-pipeline \
+  --state-machine-arn arn:aws:states:ap-southeast-2:<AWS_ACCOUNT_ID>:stateMachine:aeriq-dev-pipeline \
   --query '{Status:status,Role:roleArn,Definition:definition,Updated:updateDate}'
 aws --profile aeriq --region ap-southeast-2 stepfunctions list-executions \
-  --state-machine-arn arn:aws:states:ap-southeast-2:562732751818:stateMachine:aeriq-dev-pipeline \
+  --state-machine-arn arn:aws:states:ap-southeast-2:<AWS_ACCOUNT_ID>:stateMachine:aeriq-dev-pipeline \
   --status-filter SUCCEEDED --max-results 1 --no-paginate \
   --query 'executions[].{ID:name,Arn:executionArn,Start:startDate,Stop:stopDate}'
 
 # Substitute the returned ID; inspect metadata/manifests, not raw aviation records.
 aws --profile aeriq --region ap-southeast-2 s3api get-object \
-  --bucket aeriq-data-lake-562732751818 \
+  --bucket aeriq-data-lake-<AWS_ACCOUNT_ID> \
   --key 'manifests/pipeline/execution_id=<EXECUTION_ID>/athena_gold_validation.json' \
   /tmp/aeriq-approved-gold-validation.json --query '{ETag:ETag,Modified:LastModified}'
 aws --profile aeriq --region ap-southeast-2 s3api get-object \
-  --bucket aeriq-data-lake-562732751818 \
+  --bucket aeriq-data-lake-<AWS_ACCOUNT_ID> \
   --key 'manifests/pipeline/execution_id=<EXECUTION_ID>/athena_gold_metrics.json' \
   /tmp/aeriq-approved-gold-metrics.json --query '{ETag:ETag,Modified:LastModified}'
 aws --profile aeriq --region ap-southeast-2 s3api get-object \
-  --bucket aeriq-data-lake-562732751818 \
+  --bucket aeriq-data-lake-<AWS_ACCOUNT_ID> \
   --key 'manifests/pipeline/execution_id=<EXECUTION_ID>/execution.json' \
   /tmp/aeriq-approved-execution.json --query '{ETag:ETag,Modified:LastModified}'
 python3 - <<'PY'
@@ -76,7 +76,7 @@ PY
 # Query only Table.Name and Table.StorageDescriptor.Location, not records.
 
 aws --profile aeriq --region ap-southeast-2 s3api head-object \
-  --bucket aeriq-dashboard-562732751818 --key snapshots/latest/dashboard.json \
+  --bucket aeriq-dashboard-<AWS_ACCOUNT_ID> --key snapshots/latest/dashboard.json \
   --query '{Bytes:ContentLength,Type:ContentType,Modified:LastModified,ETag:ETag,Version:VersionId,Metadata:Metadata}'
 
 # Read-only IAM inventory scoped to the two roles, not an account-wide role list.
@@ -94,7 +94,7 @@ aws --profile aeriq --region ap-southeast-2 iam get-role-policy \
 # Compare effective allow/deny/boundary/SCP with local IAM files; this is not an
 # authorization guarantee. Do not treat policy text alone as live access proof.
 
-for bucket in aeriq-data-lake-562732751818 aeriq-dashboard-562732751818; do
+for bucket in aeriq-data-lake-<AWS_ACCOUNT_ID> aeriq-dashboard-<AWS_ACCOUNT_ID>; do
   aws --profile aeriq --region ap-southeast-2 s3api get-public-access-block --bucket "$bucket"
   aws --profile aeriq --region ap-southeast-2 s3api get-bucket-policy-status --bucket "$bucket"
   aws --profile aeriq --region ap-southeast-2 s3api get-bucket-encryption --bucket "$bucket"
@@ -106,9 +106,9 @@ aws --profile aeriq --region ap-southeast-2 athena get-work-group \
 
 # Target-scoped checks for unintended direct scheduled triggers.
 aws --profile aeriq --region ap-southeast-2 events list-rule-names-by-target \
-  --target-arn arn:aws:lambda:ap-southeast-2:562732751818:function:aeriq-dev-ingestion
+  --target-arn arn:aws:lambda:ap-southeast-2:<AWS_ACCOUNT_ID>:function:aeriq-dev-ingestion
 aws --profile aeriq --region ap-southeast-2 events list-rule-names-by-target \
-  --target-arn arn:aws:states:ap-southeast-2:562732751818:stateMachine:aeriq-dev-pipeline
+  --target-arn arn:aws:states:ap-southeast-2:<AWS_ACCOUNT_ID>:stateMachine:aeriq-dev-pipeline
 aws --profile aeriq --region ap-southeast-2 scheduler list-schedules \
   --name-prefix aeriq- --group-name default --max-results 100
 # For returned rules use events describe-rule and list-targets-by-rule; for

@@ -21,7 +21,7 @@ Date: **2026-12-23**. Profile `aeriq`, region `ap-southeast-2`.
 Created before publisher changes:
 
 ```text
-s3://aeriq-dashboard-562732751818/snapshots/history/execution_id=aeriq-api-20261221-172247-8f52a82c/pre-batch-6b/20261223T151954Z-7400a4e0635241119fa44c150985d31d/dashboard.json
+s3://aeriq-dashboard-<AWS_ACCOUNT_ID>/snapshots/history/execution_id=aeriq-api-20261221-172247-8f52a82c/pre-batch-6b/20261223T151954Z-7400a4e0635241119fa44c150985d31d/dashboard.json
 ```
 
 - Distinct key; neither latest nor the existing execution archive was overwritten.
@@ -115,7 +115,7 @@ was never obtained. Storage permissions were not inferred or enabled.
 
 - Local artifact: `/tmp/aeriq-6b-release/publisher.zip`.
 - Uploaded artifact:
-  `s3://aeriq-artifacts-562732751818/sam/publishing/5f75f60e9e0f1f6568619123baa45a19`.
+  `s3://aeriq-artifacts-<AWS_ACCOUNT_ID>/sam/publishing/5f75f60e9e0f1f6568619123baa45a19`.
 - **18,567,922 bytes**, 2,948 ZIP entries, 21 current source files.
 - Shared schema, policy/provenance, producer regions and required processing
   modules present; packaged source bytes match the current checkout.
